@@ -1,0 +1,1157 @@
+[
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "3MF/agent-harness/cli_anything/threemf/skills/SKILL.md",
+    "name": "cli-anything-3mf",
+    "summary": "3MF mesh geometry editor — detect and resize cylindrical holes, repair meshes, compare 3D printing files. Works with BambuStudio and PrusaSlicer 3MF files."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "QGIS/agent-harness/cli_anything/qgis/skills/SKILL.md",
+    "name": "cli-anything-qgis",
+    "summary": "Stateful QGIS CLI for projects, writable layers, features, layouts, exports, and qgis_process operations using the real QGIS runtime."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "adguardhome/agent-harness/cli_anything/adguardhome/skills/SKILL.md",
+    "name": "cli-anything-adguardhome",
+    "summary": "Command-line interface for AdGuard Home - Network-wide ad blocking and DNS management via AdGuard Home REST API. Designed for AI agents and power users who need to manage filtering, DNS rewrites, clients, DHCP, and query logs without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "anygen/agent-harness/cli_anything/anygen/skills/SKILL.md",
+    "name": "cli-anything-anygen",
+    "summary": "Command-line interface for Anygen - A stateful command-line interface for AnyGen OpenAPI — generate professional slides, documents, webs..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "audacity/agent-harness/cli_anything/audacity/skills/SKILL.md",
+    "name": "cli-anything-audacity",
+    "summary": "Command-line interface for Audacity - A stateful command-line interface for audio editing, following the same patterns as the GIMP and Ble..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "blender/agent-harness/cli_anything/blender/skills/SKILL.md",
+    "name": "cli-anything-blender",
+    "summary": "Command-line interface for Blender - A stateful command-line interface for 3D scene editing, following the same patterns as the GIMP CLI ..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "browser/agent-harness/cli_anything/browser/skills/SKILL.md",
+    "name": "cli-anything-browser",
+    "summary": "Browser automation CLI using DOMShell MCP server. Maps Chrome's Accessibility Tree to a virtual filesystem for agent-native navigation."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "calibre/agent-harness/cli_anything/calibre/skills/SKILL.md",
+    "name": "cli-anything-calibre",
+    "summary": "Command-line interface for Calibre - A stateful CLI harness for e-book library management, metadata editing, and format conversion wrapping the real Calibre tools (calibredb, ebook-convert, ebook-meta)..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cc-switch/agent-harness/cli_anything/ccswitch/skills/SKILL.md",
+    "name": "cli-anything-ccswitch",
+    "summary": "CLI interface for CC Switch — manage AI coding tool configurations from the terminal"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "chromadb/agent-harness/cli_anything/chromadb/skills/SKILL.md",
+    "name": "cli-anything-chromadb",
+    "summary": "Command-line interface for ChromaDB - A stateless CLI for managing vector database collections, documents, and semantic search. Designed for AI agents and automation via the ChromaDB HTTP API v2."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cli-hub-matrix/3d-cad/SKILL.md",
+    "name": "cli-hub-matrix-3d-cad",
+    "summary": "Capability-based multi-tool matrix for 3D modeling, CAD, point clouds, rendering, GPU debugging, and fabrication. Covers mesh/parametric/photogrammetry and the path from idea to printed part or game-ready asset."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cli-hub-matrix/game-development/SKILL.md",
+    "name": "cli-hub-matrix-game-development",
+    "summary": "Capability-based multi-tool matrix for game development: engine, 3D/2D/audio assets, AI-generated assets, agent playtesting, packaging, store publishing, and telemetry."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cli-hub-matrix/image-design/SKILL.md",
+    "name": "cli-hub-matrix-image-design",
+    "summary": "Capability-based multi-tool matrix for image and graphic design: AI generation, raster/vector editing, UI mockups, diagrams, upscaling, photo library, and publishing."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cli-hub-matrix/knowledge-research/SKILL.md",
+    "name": "cli-hub-matrix-knowledge-research",
+    "summary": "Capability-based multi-tool matrix for research, note-taking, document authoring, and publishing. Agents compose providers (CLI-Anything harnesses, public CLIs, Python libs, native binaries, cloud APIs) per capability."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cli-hub-matrix/video-creation/SKILL.md",
+    "name": "cli-hub-matrix-video-creation",
+    "summary": "Capability-based multi-tool matrix for video production. Agents pick providers (CLI-Anything harnesses, public CLIs, Python libs, native binaries, cloud APIs) per capability rather than marching through fixed stages, including storyboard planning, story/audio direction, source tr"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cli-hub-meta-skill/SKILL.md",
+    "name": "cli-hub-meta-skill",
+    "summary": "Discover agent-native CLIs for professional software. Access the live catalog to find tools for creative workflows, productivity, AI, and more."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cloudanalyzer/agent-harness/cli_anything/cloudanalyzer/skills/SKILL.md",
+    "name": "cli-anything-cloudanalyzer",
+    "summary": "Command-line interface for CloudAnalyzer — Agent-friendly harness for CloudAnalyzer, a QA platform for mapping, localization, and perception outputs. Supports 27 commands across 8 groups: point cloud evaluation, trajectory evaluation, ground segmentation QA, config-driven quality"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cloudcompare/agent-harness/cli_anything/cloudcompare/skills/SKILL.md",
+    "name": "cli-anything-cloudcompare",
+    "summary": "Command-line interface for CloudCompare — Agent-friendly harness for CloudCompare, the open-source 3D point cloud and mesh processing software. Supports 41 commands across 9 groups: project management, session control, point cloud operations (subsample, filter, segment, analyze),"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "codex-skill/SKILL.md",
+    "name": "cli-anything",
+    "summary": "Use when the user wants Codex to build, refine, test, validate, or list CLI-Anything harnesses for GUI applications or source repositories. Adapts the full CLI-Anything methodology to Codex without changing the generated Python harness format."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "comfyui/agent-harness/cli_anything/comfyui/skills/SKILL.md",
+    "name": "cli-anything-comfyui",
+    "summary": "Command-line interface for ComfyUI - AI image generation workflow management via ComfyUI REST API. Designed for AI agents and power users who need to queue workflows, manage models, download generated images, and monitor the generation queue without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "cursor-plugin/skills/cli-anything-generator/SKILL.md",
+    "name": "cli-anything-generator",
+    "summary": "Build, refine, test, validate, or list CLI-Anything harnesses for GUI applications in Cursor. Prefer slash commands /cli-anything, /cli-anything-refine, /cli-anything-test, /cli-anything-validate, and /cli-anything-list when available. This skill supports natural-language discove"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "dify-workflow/agent-harness/cli_anything/dify_workflow/skills/SKILL.md",
+    "name": "cli-anything-dify-workflow",
+    "summary": "Wrapper for the Dify workflow DSL CLI. Create, inspect, validate, edit, and export Dify workflow files through a CLI-Anything harness."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "drawio/agent-harness/cli_anything/drawio/skills/SKILL.md",
+    "name": "cli-anything-drawio",
+    "summary": "Command-line interface for Drawio - A CLI harness for **Draw.io** — create, edit, and export diagrams from the command line...."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "eez-studio/agent-harness/cli_anything/eez_studio/skills/SKILL.md",
+    "name": "cli-anything-eez-studio",
+    "summary": "Use EEZ Studio from the command line: inspect and modify native .eez-project files, edit LVGL screens/widgets, manage SCPI commands, and invoke the real EEZ Studio backend for LVGL builds."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "eth2-quickstart/agent-harness/cli_anything/eth2_quickstart/skills/SKILL.md",
+    "name": "cli-anything-eth2-quickstart",
+    "summary": "Use eth2-quickstart to autonomously deploy a hardened Ethereum node, install execution and consensus clients, configure validator metadata, expose RPC safely, and inspect node health with structured JSON output."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "exa/agent-harness/cli_anything/exa/skills/SKILL.md",
+    "name": "cli-anything-exa",
+    "summary": "Agent-native CLI for Exa web search and content retrieval workflows."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "firefly-iii/agent-harness/cli_anything/firefly_iii/skills/SKILL.md",
+    "name": "cli-anything-firefly-iii",
+    "summary": "Firefly III CLI - Personal finance management via CLI-Anything"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "firefly-iii/agent-harness/skills/cli-anything-firefly-iii/SKILL.md",
+    "name": "cli-anything-firefly-iii",
+    "summary": "Firefly III CLI - Personal finance management via CLI-Anything"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "freecad/agent-harness/cli_anything/freecad/skills/SKILL.md",
+    "name": "cli-anything-freecad",
+    "summary": "Complete CLI harness for FreeCAD parametric 3D CAD modeler (258 commands). Covers ALL workbenches: Part (29 primitives + boolean + mirror + loft + sweep), Sketcher (26 cmds: geometry + constraints + editing), PartDesign (38 cmds: pad/pocket/groove/fillet/chamfer/patterns/hole/dat"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "gimp/agent-harness/cli_anything/gimp/skills/SKILL.md",
+    "name": "cli-anything-gimp",
+    "summary": "Command-line interface for Gimp - A stateful command-line interface for image editing, built on Pillow. Designed for AI agents and pow..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "godot/agent-harness/cli_anything/godot/skills/SKILL.md",
+    "name": "cli-anything-godot",
+    "summary": "Agent-native CLI for Godot project management, scenes, exports, and script execution."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "hermes-skill/SKILL.md",
+    "name": "cli-anything-hermes",
+    "summary": "Use when the user wants Hermes Agent to build, refine, test, or validate a CLI-Anything harness for a GUI application or source repository. Adapts the CLI-Anything methodology to Hermes without changing the generated Python harness format."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "inkscape/agent-harness/cli_anything/inkscape/skills/SKILL.md",
+    "name": "cli-anything-inkscape",
+    "summary": "Command-line interface for Inkscape - A stateful command-line interface for vector graphics editing, following the same patterns as the GI..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "intelwatch/agent-harness/cli_anything/intelwatch/skills/SKILL.md",
+    "name": "cli-anything-intelwatch",
+    "summary": "Zero friction. Full context. Competitive intelligence, M&A due diligence, and OSINT directly from your terminal. Uses Node.js/npx."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "iterm2/agent-harness/cli_anything/iterm2_ctl/skills/SKILL.md",
+    "name": "cli-anything-iterm2",
+    "summary": "Provides the cli-anything-iterm2 commands — the only way to actually send text to iTerm2 sessions, read live terminal output and scrollback history, manage windows/tabs/split panes, run tmux -CC workflows, broadcast to multiple panes, show macOS dialogs, and read/write iTerm2 pre"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "joplin/agent-harness/cli_anything/joplin/skills/SKILL.md",
+    "name": "cli-anything-joplin",
+    "summary": "Command-line interface for Joplin workflows using the real joplin terminal backend"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "jumpserver/agent-harness/cli_anything/jumpserver/skills/SKILL.md",
+    "name": "cli-anything-jumpserver",
+    "summary": "Stateful CLI harness for JumpServer bastion host management. Supports asset, user, permission, account, session, audit, and operations management via REST API, with both one-shot and interactive REPL modes."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "kdenlive/agent-harness/cli_anything/kdenlive/skills/SKILL.md",
+    "name": "cli-anything-kdenlive",
+    "summary": "Command-line interface for Kdenlive - A stateful command-line interface for video editing, following the same patterns as the Blender CLI ..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "krita/agent-harness/cli_anything/krita/skills/SKILL.md",
+    "name": "cli-anything-krita",
+    "summary": "CLI harness for Krita digital painting — manage projects, layers, filters, and export via command line. Use when automating Krita workflows, batch processing images, or operating Krita without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "libreoffice/agent-harness/cli_anything/libreoffice/skills/SKILL.md",
+    "name": "cli-anything-libreoffice",
+    "summary": "Command-line interface for Libreoffice - A stateful command-line interface for document editing, producing real ODF files (ZIP archives with ..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "live2d/agent-harness/cli_anything/live2d/skills/SKILL.md",
+    "name": "cli-anything-live2d",
+    "summary": "Inspect, validate, edit, lint, diff, batch-manage, and deploy Live2D Cubism models (.model3.json) from the command line."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "lldb/agent-harness/cli_anything/lldb/skills/SKILL.md",
+    "name": "cli-anything-lldb",
+    "summary": "Stateful LLDB debugging via LLDB Python API"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "macrocli/SKILL.md",
+    "name": "cli-anything",
+    "summary": "Use when the user wants OpenClaw to build, refine, test, or validate a CLI-Anything harness for a GUI application or source repository. Adapts the CLI-Anything methodology to OpenClaw without changing the generated Python harness format."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "macrocli/agent-harness/cli_anything/macrocli/skills/SKILL.md",
+    "name": "cli-anything-macrocli",
+    "summary": "Use when the agent wants to define, list, inspect, or execute GUI macros via the MacroCLI CLI. Macros are parameterized, CLI-callable workflows — the agent invokes `macro run <name>` and the system handles backend routing (plugin, file transform, accessibility, compiled GUI repla"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "mailchimp/agent-harness/cli_anything/mailchimp/skills/SKILL.md",
+    "name": "cli-anything-mailchimp",
+    "summary": "CLI harness for the Mailchimp Marketing API v3.0 — 303 commands across 30 resource groups (lists, campaigns, reports, automations, ecommerce, templates, and more). Supports JSON output and interactive REPL mode."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "mermaid/agent-harness/cli_anything/mermaid/skills/SKILL.md",
+    "name": "cli-anything-mermaid",
+    "summary": "Command-line interface for Mermaid Live Editor - Create, edit, and render Mermaid diagrams via stateful project files and mermaid.ink renderer URLs. Designed for AI agents and power users who need to generate flowcharts, sequence diagrams, and other visualizations without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "minimax/agent-harness/cli_anything/minimax/skills/SKILL.md",
+    "name": "cli-anything-minimax",
+    "summary": "Command-line interface for MiniMax AI — chat (MiniMax-M3, MiniMax-M2.7) and speech-2.x TTS via the MiniMax API."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "mubu/agent-harness/cli_anything/mubu/skills/SKILL.md",
+    "name": "cli-anything-mubu",
+    "summary": "Command-line interface for Mubu - Canonical packaged entrypoint for the Mubu live bridge...."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "musescore/agent-harness/cli_anything/musescore/skills/SKILL.md",
+    "name": "musescore",
+    "summary": "CLI for music notation — transpose, export PDF/audio/MIDI, extract parts, manage instruments"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "n8n/agent-harness/cli_anything/n8n/skills/SKILL.md",
+    "name": "cli-anything-n8n",
+    "summary": "Command-line interface for n8n workflow automation platform. Manages workflows, executions, credentials, variables, and tags. Based on n8n Public API v1.1.1 (n8n >= 1.0.0)."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "notebooklm/agent-harness/cli_anything/notebooklm/skills/SKILL.md",
+    "name": "cli-anything-notebooklm",
+    "summary": "Experimental NotebookLM harness for listing notebooks, managing sources, asking questions, generating artifacts, and downloading outputs through an installed notebooklm CLI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "novita/agent-harness/cli_anything/novita/skills/SKILL.md",
+    "name": "cli-anything-novita",
+    "summary": "Command-line interface for Novita AI - An OpenAI-compatible AI API client for DeepSeek, GLM, and other models."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "nsight-graphics/agent-harness/cli_anything/nsight_graphics/skills/SKILL.md",
+    "name": "cli-anything-nsight-graphics",
+    "summary": "Windows-first CLI harness for Nsight Graphics capture, GPU Trace summary, and ngfx-replay analysis"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "nslogger/agent-harness/cli_anything/nslogger/skills/SKILL.md",
+    "name": "cli-anything-nslogger",
+    "summary": "CLI harness for NSLogger — parse, filter, export, and monitor NSLogger log files (.rawnsloggerdata / .nsloggerdata)"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "obs-studio/agent-harness/cli_anything/obs_studio/skills/SKILL.md",
+    "name": "cli-anything-obs_studio",
+    "summary": "Command-line interface for Obs Studio - A stateful command-line interface for OBS Studio scene collection editing, following the same patter..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "obsidian/agent-harness/cli_anything/obsidian/skills/SKILL.md",
+    "name": "cli-anything-obsidian",
+    "summary": "Command-line interface for Obsidian — Knowledge management and note-taking via Obsidian Local REST API. Designed for AI agents and power users who need to manage notes, search the vault, and execute commands without the GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "ollama/agent-harness/cli_anything/ollama/skills/SKILL.md",
+    "name": "cli-anything-ollama",
+    "summary": "Command-line interface for Ollama - Local LLM inference and model management via Ollama REST API. Designed for AI agents and power users who need to manage models, generate text, chat, and create embeddings without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "openrefine/agent-harness/cli_anything/openrefine/skills/SKILL.md",
+    "name": "cli-anything-openrefine",
+    "summary": "Use OpenRefine through an agent-native CLI for importing messy data, applying JSON operation histories, inspecting rows, exporting cleaned data, and managing session undo/redo."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "openrefine/agent-harness/skills/cli-anything-openrefine/SKILL.md",
+    "name": "cli-anything-openrefine",
+    "summary": "Use OpenRefine through an agent-native CLI for importing messy data, applying JSON operation histories, inspecting rows, exporting cleaned data, and managing session undo/redo."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "openscreen/agent-harness/cli_anything/openscreen/skills/SKILL.md",
+    "name": "cli-anything-openscreen",
+    "summary": "Command-line interface for Openscreen — a screen recording editor. A stateful CLI for editing screen recordings with zoom, speed ramps, trim, crop, annotations, and polished exports. Built on the Openscreen JSON project format with ffmpeg as the rendering backend. Designed for AI agents and power users who need programmatic video editing."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "pm2/agent-harness/cli_anything/pm2/skills/SKILL.md",
+    "name": "cli-anything-pm2",
+    "summary": "Command-line interface for PM2 - A stateless CLI for Node.js process management via the PM2 CLI. List, start, stop, restart processes, view logs, and manage system configuration."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "quietshrink/agent-harness/cli_anything/quietshrink/skills/SKILL.md",
+    "name": "quietshrink",
+    "summary": "Compress macOS screen recordings with zero CPU stress using Apple Silicon's hardware HEVC encoder. Typically reduces file size 70-90% while staying visually lossless. Computer stays silent during encoding."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "reasonix-skill/SKILL.md",
+    "name": "cli-anything",
+    "summary": "Use when the user wants Reasonix to build, refine, test, or validate a CLI-Anything harness for a GUI application or source repository. Adapts the CLI-Anything methodology to Reasonix without changing the generated Python harness format."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "rekordbox/agent-harness/cli_anything/rekordbox/skills/SKILL.md",
+    "name": "cli-anything-rekordbox",
+    "summary": "Command-line interface for Pioneer Rekordbox 6/7 - DJ library and live-deck control via guarded SQLCipher master.db access (pyrekordbox) + virtual MIDI mapping. Provides library inspection, playlist creation/add/clear, and live-deck mixing (play/sync/crossfade/EQ). Pioneer ships "
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "renderdoc/agent-harness/cli_anything/renderdoc/skills/SKILL.md",
+    "name": "cli-anything-renderdoc",
+    "summary": "CLI harness for RenderDoc graphics debugger capture analysis"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "rms/agent-harness/cli_anything/rms/skills/SKILL.md",
+    "name": "cli-anything-rms",
+    "summary": "Teltonika RMS device management and monitoring CLI"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "safari/agent-harness/cli_anything/safari/skills/SKILL.md",
+    "name": "cli-anything-safari",
+    "summary": "Safari browser automation CLI on macOS via safari-mcp. Controls real Safari (native, keeps logins) by wrapping the safari-mcp MCP server. Every one of the 84 MCP tools is exposed 1:1 with schema-accurate arguments — guaranteed parity, no manual drift."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "sbox/agent-harness/cli_anything/sbox/skills/SKILL.md",
+    "name": "cli-anything-sbox",
+    "summary": "Agent-native CLI for the s&box game engine (Facepunch Studios, Source 2): project management, scene/prefab editing, material/sound/localization configs, C# code generation, asset graph queries, project validation, and editor launch."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "seaclip/agent-harness/cli_anything/seaclip/skills/SKILL.md",
+    "name": "cli-anything-seaclip",
+    "summary": "Command-line interface for SeaClip-Lite - A stateless CLI for managing issues, pipelines, agents, schedules, and activity on the SeaClip-Lite project management board."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "shotcut/agent-harness/cli_anything/shotcut/skills/SKILL.md",
+    "name": "cli-anything-shotcut",
+    "summary": "Command-line interface for Shotcut - A stateful command-line interface for video editing, built on the MLT XML format. Designed for AI ag..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "siyuan/agent-harness/cli_anything/siyuan/skills/SKILL.md",
+    "name": "cli-anything-siyuan",
+    "summary": "SiYuan (思源笔记) CLI — manage notebooks, documents, blocks, and search your knowledge base from the terminal."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-adguardhome/SKILL.md",
+    "name": "cli-anything-adguardhome",
+    "summary": "Command-line interface for AdGuard Home - Network-wide ad blocking and DNS management via AdGuard Home REST API. Designed for AI agents and power users who need to manage filtering, DNS rewrites, clients, DHCP, and query logs without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-anygen/SKILL.md",
+    "name": "cli-anything-anygen",
+    "summary": "Command-line interface for Anygen - A stateful command-line interface for AnyGen OpenAPI — generate professional slides, documents, webs..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-audacity/SKILL.md",
+    "name": "cli-anything-audacity",
+    "summary": "Command-line interface for Audacity - A stateful command-line interface for audio editing, following the same patterns as the GIMP and Ble..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-blender/SKILL.md",
+    "name": "cli-anything-blender",
+    "summary": "Command-line interface for Blender - A stateful command-line interface for 3D scene editing, following the same patterns as the GIMP CLI ..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-browser/SKILL.md",
+    "name": "cli-anything-browser",
+    "summary": "Browser automation CLI using DOMShell MCP server. Maps Chrome's Accessibility Tree to a virtual filesystem for agent-native navigation."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-calibre/SKILL.md",
+    "name": "cli-anything-calibre",
+    "summary": "Command-line interface for Calibre - A stateful CLI harness for e-book library management, metadata editing, and format conversion wrapping the real Calibre tools (calibredb, ebook-convert, ebook-meta)..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-ccswitch/SKILL.md",
+    "name": "cli-anything-ccswitch",
+    "summary": "CLI interface for CC Switch — manage AI coding tool configurations from the terminal"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-chromadb/SKILL.md",
+    "name": "cli-anything-chromadb",
+    "summary": "Command-line interface for ChromaDB - A stateless CLI for managing vector database collections, documents, and semantic search. Designed for AI agents and automation via the ChromaDB HTTP API v2."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-cloudanalyzer/SKILL.md",
+    "name": "cli-anything-cloudanalyzer",
+    "summary": "Command-line interface for CloudAnalyzer — Agent-friendly harness for CloudAnalyzer, a QA platform for mapping, localization, and perception outputs. Supports 27 commands across 8 groups: point cloud evaluation, trajectory evaluation, ground segmentation QA, config-driven quality"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-cloudcompare/SKILL.md",
+    "name": "cli-anything-cloudcompare",
+    "summary": "Command-line interface for CloudCompare — Agent-friendly harness for CloudCompare, the open-source 3D point cloud and mesh processing software. Supports 41 commands across 9 groups: project management, session control, point cloud operations (subsample, filter, segment, analyze),"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-comfyui/SKILL.md",
+    "name": "cli-anything-comfyui",
+    "summary": "Command-line interface for ComfyUI - AI image generation workflow management via ComfyUI REST API. Designed for AI agents and power users who need to queue workflows, manage models, download generated images, and monitor the generation queue without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-dify-workflow/SKILL.md",
+    "name": "cli-anything-dify-workflow",
+    "summary": "Wrapper for the Dify workflow DSL CLI. Create, inspect, validate, edit, and export Dify workflow files through a CLI-Anything harness."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-drawio/SKILL.md",
+    "name": "cli-anything-drawio",
+    "summary": "Command-line interface for Drawio - A CLI harness for **Draw.io** — create, edit, and export diagrams from the command line...."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-eez-studio/SKILL.md",
+    "name": "cli-anything-eez-studio",
+    "summary": "Use EEZ Studio from the command line: inspect and modify native .eez-project files, edit LVGL screens/widgets, manage SCPI commands, and invoke the real EEZ Studio backend for LVGL builds."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-eth2-quickstart/SKILL.md",
+    "name": "cli-anything-eth2-quickstart",
+    "summary": "Use eth2-quickstart to autonomously deploy a hardened Ethereum node, install execution and consensus clients, configure validator metadata, expose RPC safely, and inspect node health with structured JSON output."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-exa/SKILL.md",
+    "name": "cli-anything-exa",
+    "summary": "Agent-native CLI for Exa web search and content retrieval workflows."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-firefly-iii/SKILL.md",
+    "name": "cli-anything-firefly-iii",
+    "summary": "Firefly III CLI - Personal finance management via CLI-Anything"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-freecad/SKILL.md",
+    "name": "cli-anything-freecad",
+    "summary": "Complete CLI harness for FreeCAD parametric 3D CAD modeler (258 commands). Covers ALL workbenches: Part (29 primitives + boolean + mirror + loft + sweep), Sketcher (26 cmds: geometry + constraints + editing), PartDesign (38 cmds: pad/pocket/groove/fillet/chamfer/patterns/hole/dat"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-gimp/SKILL.md",
+    "name": "cli-anything-gimp",
+    "summary": "Command-line interface for Gimp - A stateful command-line interface for image editing, built on Pillow. Designed for AI agents and pow..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-godot/SKILL.md",
+    "name": "cli-anything-godot",
+    "summary": "Agent-native CLI for Godot project management, scenes, exports, and script execution."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-inkscape/SKILL.md",
+    "name": "cli-anything-inkscape",
+    "summary": "Command-line interface for Inkscape - A stateful command-line interface for vector graphics editing, following the same patterns as the GI..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-intelwatch/SKILL.md",
+    "name": "cli-anything-intelwatch",
+    "summary": "Zero friction. Full context. Competitive intelligence, M&A due diligence, and OSINT directly from your terminal. Uses Node.js/npx."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-iterm2-ctl/SKILL.md",
+    "name": "cli-anything-iterm2-ctl",
+    "summary": "Provides the cli-anything-iterm2 commands — the only way to actually send text to iTerm2 sessions, read live terminal output and scrollback history, manage windows/tabs/split panes, run tmux -CC workflows, broadcast to multiple panes, show macOS dialogs, and read/write iTerm2 pre"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-iterm2/SKILL.md",
+    "name": "cli-anything-iterm2",
+    "summary": "Provides the cli-anything-iterm2 commands — the only way to actually send text to iTerm2 sessions, read live terminal output and scrollback history, manage windows/tabs/split panes, run tmux -CC workflows, broadcast to multiple panes, show macOS dialogs, and read/write iTerm2 pre"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-joplin/SKILL.md",
+    "name": "cli-anything-joplin",
+    "summary": "Command-line interface for Joplin workflows using the real joplin terminal backend"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-jumpserver/SKILL.md",
+    "name": "cli-anything-jumpserver",
+    "summary": "Stateful CLI harness for JumpServer bastion host management. Supports asset, user, permission, account, session, audit, and operations management via REST API, with both one-shot and interactive REPL modes."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-kdenlive/SKILL.md",
+    "name": "cli-anything-kdenlive",
+    "summary": "Command-line interface for Kdenlive - A stateful command-line interface for video editing, following the same patterns as the Blender CLI ..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-krita/SKILL.md",
+    "name": "cli-anything-krita",
+    "summary": "CLI harness for Krita digital painting — manage projects, layers, filters, and export via command line. Use when automating Krita workflows, batch processing images, or operating Krita without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-libreoffice/SKILL.md",
+    "name": "cli-anything-libreoffice",
+    "summary": "Command-line interface for Libreoffice - A stateful command-line interface for document editing, producing real ODF files (ZIP archives with ..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-live2d/SKILL.md",
+    "name": "cli-anything-live2d",
+    "summary": "Inspect, validate, edit, lint, diff, batch-manage, and deploy Live2D Cubism models (.model3.json) from the command line."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-lldb/SKILL.md",
+    "name": "cli-anything-lldb",
+    "summary": "Stateful LLDB debugging via LLDB Python API"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-macrocli/SKILL.md",
+    "name": "cli-anything-macrocli",
+    "summary": "Use when the agent wants to define, list, inspect, or execute GUI macros via the MacroCLI CLI. Macros are parameterized, CLI-callable workflows — the agent invokes `macro run <name>` and the system handles backend routing (plugin, file transform, accessibility, compiled GUI repla"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-mailchimp/SKILL.md",
+    "name": "cli-anything-mailchimp",
+    "summary": "CLI harness for the Mailchimp Marketing API v3.0 — 303 commands across 30 resource groups (lists, campaigns, reports, automations, ecommerce, templates, and more). Supports JSON output and interactive REPL mode."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-mermaid/SKILL.md",
+    "name": "cli-anything-mermaid",
+    "summary": "Command-line interface for Mermaid Live Editor - Create, edit, and render Mermaid diagrams via stateful project files and mermaid.ink renderer URLs. Designed for AI agents and power users who need to generate flowcharts, sequence diagrams, and other visualizations without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-minimax/SKILL.md",
+    "name": "cli-anything-minimax",
+    "summary": "Command-line interface for MiniMax AI — chat (MiniMax-M3, MiniMax-M2.7) and speech-2.x TTS via the MiniMax API."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-mubu/SKILL.md",
+    "name": "cli-anything-mubu",
+    "summary": "Command-line interface for Mubu - Canonical packaged entrypoint for the Mubu live bridge...."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-musescore/SKILL.md",
+    "name": "cli-anything-musescore",
+    "summary": "CLI for music notation — transpose, export PDF/audio/MIDI, extract parts, manage instruments"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-n8n/SKILL.md",
+    "name": "cli-anything-n8n",
+    "summary": "Command-line interface for n8n workflow automation platform. Manages workflows, executions, credentials, variables, and tags. Based on n8n Public API v1.1.1 (n8n >= 1.0.0)."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-notebooklm/SKILL.md",
+    "name": "cli-anything-notebooklm",
+    "summary": "Experimental NotebookLM harness for listing notebooks, managing sources, asking questions, generating artifacts, and downloading outputs through an installed notebooklm CLI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-novita/SKILL.md",
+    "name": "cli-anything-novita",
+    "summary": "Command-line interface for Novita AI - An OpenAI-compatible AI API client for DeepSeek, GLM, and other models."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-nsight-graphics/SKILL.md",
+    "name": "cli-anything-nsight-graphics",
+    "summary": "Windows-first CLI harness for Nsight Graphics capture, GPU Trace summary, and ngfx-replay analysis"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-nslogger/SKILL.md",
+    "name": "cli-anything-nslogger",
+    "summary": "CLI harness for NSLogger — parse, filter, export, and monitor NSLogger log files (.rawnsloggerdata / .nsloggerdata)"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-obs-studio/SKILL.md",
+    "name": "cli-anything-obs-studio",
+    "summary": "Command-line interface for Obs Studio - A stateful command-line interface for OBS Studio scene collection editing, following the same patter..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-obsidian/SKILL.md",
+    "name": "cli-anything-obsidian",
+    "summary": "Command-line interface for Obsidian — Knowledge management and note-taking via Obsidian Local REST API. Designed for AI agents and power users who need to manage notes, search the vault, and execute commands without the GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-ollama/SKILL.md",
+    "name": "cli-anything-ollama",
+    "summary": "Command-line interface for Ollama - Local LLM inference and model management via Ollama REST API. Designed for AI agents and power users who need to manage models, generate text, chat, and create embeddings without a GUI."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-openrefine/SKILL.md",
+    "name": "cli-anything-openrefine",
+    "summary": "Use OpenRefine through an agent-native CLI for importing messy data, applying JSON operation histories, inspecting rows, exporting cleaned data, and managing session undo/redo."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-openscreen/SKILL.md",
+    "name": "cli-anything-openscreen",
+    "summary": "Command-line interface for Openscreen — a screen recording editor. A stateful CLI for editing screen recordings with zoom, speed ramps, trim, crop, annotations, and polished exports. Built on the Openscreen JSON project format with ffmpeg as the rendering backend. Designed for AI"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-pm2/SKILL.md",
+    "name": "cli-anything-pm2",
+    "summary": "Command-line interface for PM2 - A stateless CLI for Node.js process management via the PM2 CLI. List, start, stop, restart processes, view logs, and manage system configuration."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-qgis/SKILL.md",
+    "name": "cli-anything-qgis",
+    "summary": "Stateful QGIS CLI for projects, writable layers, features, layouts, exports, and qgis_process operations using the real QGIS runtime."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-quietshrink/SKILL.md",
+    "name": "cli-anything-quietshrink",
+    "summary": "Compress macOS screen recordings with zero CPU stress using Apple Silicon's hardware HEVC encoder. Typically reduces file size 70-90% while staying visually lossless. Computer stays silent during encoding."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-rekordbox/SKILL.md",
+    "name": "cli-anything-rekordbox",
+    "summary": "Command-line interface for Pioneer Rekordbox 6/7 - DJ library and live-deck control via guarded SQLCipher master.db access (pyrekordbox) + virtual MIDI mapping. Provides library inspection, playlist creation/add/clear, and live-deck mixing (play/sync/crossfade/EQ). Pioneer ships "
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-renderdoc/SKILL.md",
+    "name": "cli-anything-renderdoc",
+    "summary": "CLI harness for RenderDoc graphics debugger capture analysis"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-rms/SKILL.md",
+    "name": "cli-anything-rms",
+    "summary": "Teltonika RMS device management and monitoring CLI"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-safari/SKILL.md",
+    "name": "cli-anything-safari",
+    "summary": "Safari browser automation CLI on macOS via safari-mcp. Controls real Safari (native, keeps logins) by wrapping the safari-mcp MCP server. Every one of the 84 MCP tools is exposed 1:1 with schema-accurate arguments — guaranteed parity, no manual drift."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-sbox/SKILL.md",
+    "name": "cli-anything-sbox",
+    "summary": "Agent-native CLI for the s&box game engine (Facepunch Studios, Source 2): project management, scene/prefab editing, material/sound/localization configs, C# code generation, asset graph queries, project validation, and editor launch."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-seaclip/SKILL.md",
+    "name": "cli-anything-seaclip",
+    "summary": "Command-line interface for SeaClip-Lite - A stateless CLI for managing issues, pipelines, agents, schedules, and activity on the SeaClip-Lite project management board."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-shotcut/SKILL.md",
+    "name": "cli-anything-shotcut",
+    "summary": "Command-line interface for Shotcut - A stateful command-line interface for video editing, built on the MLT XML format. Designed for AI ag..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-siyuan/SKILL.md",
+    "name": "cli-anything-siyuan",
+    "summary": "SiYuan (思源笔记) CLI — manage notebooks, documents, blocks, and search your knowledge base from the terminal."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-slay-the-spire-ii/SKILL.md",
+    "name": "cli-anything-slay-the-spire-ii",
+    "summary": "Command-line interface for Slay the Spire 2 - Control the real game through a local bridge mod HTTP API. Reads normalized game state and sends action commands for combat, navigation, rewards, and menu management."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-threemf/SKILL.md",
+    "name": "cli-anything-threemf",
+    "summary": "3MF mesh geometry editor — detect and resize cylindrical holes, repair meshes, compare 3D printing files. Works with BambuStudio and PrusaSlicer 3MF files."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-tigris/SKILL.md",
+    "name": "cli-anything-tigris",
+    "summary": "Command-line interface for Tigris object storage — wraps the official `tigris` CLI to expose buckets, objects, presigned URLs, snapshots, IAM, and scoped access keys to AI agents. Globally distributed, S3-compatible, no egress fees."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-unimol-tools/SKILL.md",
+    "name": "cli-anything-unimol-tools",
+    "summary": "Interactive CLI for Uni-Mol molecular property prediction training and inference workflows."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-unrealinsights/SKILL.md",
+    "name": "cli-anything-unrealinsights",
+    "summary": "Capture Unreal Engine traces, inspect Trace Store files, keep Unreal Insights GUI open, and export/summarize timing/counter data."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-videocaptioner/SKILL.md",
+    "name": "cli-anything-videocaptioner",
+    "summary": "AI-powered video captioning — transcribe speech, optimize/translate subtitles, and burn them into video via the stable VideoCaptioner backend. Free ASR and translation included."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-wavetone/SKILL.md",
+    "name": "cli-anything-wavetone",
+    "summary": "Control WaveTone 2.61 workflows through a JSON manifest and launch the real Windows WaveTone executable."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-web-yu-pri/SKILL.md",
+    "name": "cli-anything-web-yu-pri",
+    "summary": "Use Japan Post Web Yu-pri from a CLI by driving the real browser UI for login, inspection, screenshots, dry-run planning, and contents-form filling."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-wiremock/SKILL.md",
+    "name": "cli-anything-wiremock",
+    "summary": "Python CLI harness for WireMock HTTP mock server administration"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-zoom/SKILL.md",
+    "name": "cli-anything-zoom",
+    "summary": "Command-line interface for Zoom - CLI harness for **Zoom** — manage meetings, participants, and recordings from the command line via t..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-anything-zotero/SKILL.md",
+    "name": "cli-anything-zotero",
+    "summary": "CLI harness for Zotero."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "skills/cli-hub-meta-skill/SKILL.md",
+    "name": "cli-hub-meta-skill",
+    "summary": "Discover agent-native CLIs for professional software. Access the live catalog to find tools for creative workflows, productivity, AI, and more."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "slay_the_spire_ii/agent-harness/cli_anything/slay_the_spire_ii/skills/SKILL.md",
+    "name": "cli-anything-sts2",
+    "summary": "Command-line interface for Slay the Spire 2 - Control the real game through a local bridge mod HTTP API. Reads normalized game state and sends action commands for combat, navigation, rewards, and menu management."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "tigris/agent-harness/cli_anything/tigris/skills/SKILL.md",
+    "name": "cli-anything-tigris",
+    "summary": "Command-line interface for Tigris object storage — wraps the official `tigris` CLI to expose buckets, objects, presigned URLs, snapshots, IAM, and scoped access keys to AI agents. Globally distributed, S3-compatible, no egress fees."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "unimol_tools/agent-harness/cli_anything/unimol_tools/SKILL.md",
+    "name": "cli-anything-unimol-tools",
+    "summary": "Interactive CLI for Uni-Mol molecular property prediction training and inference workflows."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "unrealinsights/agent-harness/cli_anything/unrealinsights/skills/SKILL.md",
+    "name": "cli-anything-unrealinsights",
+    "summary": "Capture Unreal Engine traces, inspect Trace Store files, keep Unreal Insights GUI open, and export/summarize timing/counter data."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "videocaptioner/agent-harness/cli_anything/videocaptioner/skills/SKILL.md",
+    "name": "cli-anything-videocaptioner",
+    "summary": "AI-powered video captioning — transcribe speech, optimize/translate subtitles, and burn them into video via the stable VideoCaptioner backend. Free ASR and translation included."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "wavetone/agent-harness/cli_anything/wavetone/skills/SKILL.md",
+    "name": "cli-anything-wavetone",
+    "summary": "Control WaveTone 2.61 workflows through a JSON manifest and launch the real Windows WaveTone executable."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "web-yu-pri/agent-harness/cli_anything/web_yu_pri/skills/SKILL.md",
+    "name": "cli-anything-web-yu-pri",
+    "summary": "Use Japan Post Web Yu-pri from a CLI by driving the real browser UI for login, inspection, screenshots, dry-run planning, and contents-form filling."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "wiremock/agent-harness/cli_anything/wiremock/skills/SKILL.md",
+    "name": "cli-anything-wiremock",
+    "summary": "Python CLI harness for WireMock HTTP mock server administration"
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "zoom/agent-harness/cli_anything/zoom/skills/SKILL.md",
+    "name": "cli-anything-zoom",
+    "summary": "Command-line interface for Zoom - CLI harness for **Zoom** — manage meetings, participants, and recordings from the command line via t..."
+  },
+  {
+    "repository": "HKUDS/CLI-Anything",
+    "revision": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+    "path": "zotero/agent-harness/cli_anything/zotero/skills/SKILL.md",
+    "name": "cli-anything-zotero",
+    "summary": "CLI harness for Zotero."
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-audit/SKILL.md",
+    "name": "ig-audit",
+    "summary": "Post-mortem on what the user has already posted - which reels actually worked, why, and what to stop making. Use when the user pastes their Instagram insights or past posts and asks \"what's working\", \"why did this flop\", \"read my analytics\", \"audit my content\", or wants to know w"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-caption/SKILL.md",
+    "name": "ig-caption",
+    "summary": "Write the Instagram caption - the line that survives the \"... more\" cut, the body, the single ask, the search terms and the three hashtags - and lint it before it goes out. Use when the user says \"write the caption\", \"caption this\", \"what do I put in the description\", has a reel "
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-carousel/SKILL.md",
+    "name": "ig-carousel",
+    "summary": "Build an Instagram carousel - the cover that earns the swipe, slide-by-slide copy, and the 1080x1350 files to upload. Use when the user says \"carousel\", \"slides\", \"swipe post\", \"turn this into a carousel\", or has a list-shaped or step-shaped idea that would die as a single image."
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-comment/SKILL.md",
+    "name": "ig-comment",
+    "summary": "Write comments on other people's Instagram posts and reels that read as a person with an opinion, not a bot. Use when the user pastes a post or a reel and wants a comment, says \"comment on this\", \"engage with this\", \"what do I say here\", or wants a batch for their daily engagemen"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-dm/SKILL.md",
+    "name": "ig-dm",
+    "summary": "Write Instagram DMs that get replies - the keyword delivery, the first message to someone who engaged, the collab pitch, and the two follow-ups. Use when the user says \"DM this person\", \"what do I send them\", \"outreach message\", \"how do I follow up\", \"pitch this brand\", or is rea"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-human/SKILL.md",
+    "name": "ig-human",
+    "summary": "Strip the machine fingerprint out of any draft - em dashes, AI slop words, invisible watermark characters - and score it against a five-check detection panel before it goes out. Use whenever text needs to sound human, when the user says humanize, \"does this sound like AI\", \"remov"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-plan/SKILL.md",
+    "name": "ig-plan",
+    "summary": "Build the week on Instagram - what to post, which format, when, and who to engage with. Use when the user says \"plan my week\", \"what should I post\", \"content calendar\", \"I have nothing to post about\", or wants a posting schedule and an engagement list."
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-profile/SKILL.md",
+    "name": "ig-profile",
+    "summary": "Score an Instagram profile out of 100 against a 12-part rubric and rewrite the parts that lose points - name field, bio, link, highlights, pinned three, grid. Use when the user says \"optimize my profile\", \"fix my bio\", \"score my Instagram\", \"why don't people follow me\", or pastes"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-reel/SKILL.md",
+    "name": "ig-reel",
+    "summary": "Write an Instagram Reel from a raw idea - hook options off 26 formulas, the spoken script, the on-screen text, and a timed beat sheet - in the user's own voice and scored before they shoot it. Use whenever the user wants a Reel, a short-form video script, a hook, a voiceover, \"ma"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-reply/SKILL.md",
+    "name": "ig-reply",
+    "summary": "Handle the comments under the user's own reels and posts - draft replies to the ones worth answering, sorted by which ones are. Use when the user pastes their comments, says \"reply to these\", \"handle my comments\", \"someone said X on my reel\", or is dealing with a critic, a hater "
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-repurpose/SKILL.md",
+    "name": "ig-repurpose",
+    "summary": "Turn one long asset - a YouTube video, podcast, livestream, newsletter, blog post or client call - into a week of reels and carousels. Use when the user says \"repurpose this\", \"turn this into reels\", \"I have a video/podcast/ transcript\", \"cut this up\", or pastes something long an"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-story/SKILL.md",
+    "name": "ig-story",
+    "summary": "Write the day's Instagram Stories - the frame-by-frame sequence, which stickers to use where, and the one that moves people into the DMs. Use when the user says \"stories\", \"what do I post on my story\", \"story sequence\", \"poll idea\", \"I have nothing to story about\", or wants to se"
+  },
+  {
+    "repository": "Jakeschincariol/instagram-agent-skill",
+    "revision": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "path": "skills/ig-viral/SKILL.md",
+    "name": "ig-viral",
+    "summary": "Go and find the reels that are actually working right now in the user's niche, rank them by how far each beat its own account, name the hook formula each one used, and turn that into a swipe file they can shoot from. Use when the user says \"find viral videos\", \"what's working rig"
+  },
+  {
+    "repository": "mvanhorn/last30days-skill",
+    "revision": "ed7ec6752b766ea3eb62239b374900764e9b5453",
+    "path": "skills/last30days/SKILL.md",
+    "name": "last30days",
+    "summary": "Research the last 30 days; doctor diagnoses broken sources."
+  }
+]

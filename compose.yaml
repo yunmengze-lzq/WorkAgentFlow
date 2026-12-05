@@ -1,0 +1,34 @@
+name: agent-workbench
+services:
+  workbench:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      WORKBENCH_HOST: 0.0.0.0
+      WORKBENCH_PORT: 4188
+      WORKBENCH_ORIGIN: https://${WORKBENCH_DOMAIN:?set WORKBENCH_DOMAIN}
+      WORKBENCH_DATA: /app/data
+    volumes:
+      - workbench_data:/app/data
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - workbench
+    environment:
+      WORKBENCH_DOMAIN: ${WORKBENCH_DOMAIN:?set WORKBENCH_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  workbench_data:
+  caddy_data:
+  caddy_config:

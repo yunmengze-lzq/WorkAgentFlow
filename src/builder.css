@@ -1,0 +1,30 @@
+.builder-studio, .builder-review, .builder-workflows, .builder-lanes { min-width: 0; display: grid; gap: 12px; }
+.builder-review { scroll-margin: 82px 0 20px; }
+.builder-composer { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.builder-compose-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+.builder-compose-actions .button--primary { margin-inline-start: auto; }
+.builder-review-heading { padding-top: 7px; }
+.builder-review-heading small { color: var(--brand); font-weight: 650; }
+.builder-review-heading h3 { margin: 4px 0; font-size: 21px; }
+.builder-studio :is(h4,p) { margin: 0; }
+.builder-studio p, .builder-studio li { line-height: 1.55; overflow-wrap: anywhere; }
+.builder-lane { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; align-items: start; gap: 9px 11px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; }
+.builder-lane p, .builder-save p, .builder-flow p { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.builder-state { color: var(--brand); background: var(--brand-soft); border-radius: 5px; font-size: 11px; padding: 3px 6px; }
+.builder-flow { padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.builder-flow summary { min-height: 40px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.builder-flow summary span { flex: 1; font-weight: 650; }
+.builder-flow small { color: var(--muted); }
+.builder-flow li { margin-block: 5px; }
+.builder-flow li ul { list-style: none; padding: 0; margin: 4px 0 9px; }
+.builder-flow li ul li { display: flex; align-items: baseline; gap: 7px; font-size: 12px; }
+.builder-flow li ul small { display: block; }
+.builder-questions, .builder-gaps { padding: 12px; background: var(--surface-soft); border-inline-start: 3px solid var(--approval); border-radius: 6px; }
+.builder-questions ol, .builder-gaps ul { margin: 6px 0; padding-inline-start: 20px; }
+.builder-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
+.builder-save p { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
+@media (max-width: 550px) {
+  .builder-lane { grid-template-columns: 40px minmax(0,1fr); }
+  .builder-lane .builder-state { grid-column: 2; justify-self: start; }
+  .builder-studio .button { min-height: 44px; }
+}

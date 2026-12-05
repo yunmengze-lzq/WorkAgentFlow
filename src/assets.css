@@ -1,0 +1,41 @@
+/* Hallmark v2.0.0 | scope: app | signature: reusable character parts and documented skills | themes: warm light, graphite dark */
+/* Critique: keep robot identity, task methods, and executable capabilities legible in separate controls. */
+.avatar-editor { display: grid; grid-template-columns: 144px minmax(0,1fr); gap: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.avatar-designer-preview { display: grid; justify-items: center; gap: 12px; align-content: center; background: var(--crew-surface); color: var(--ink); padding: 12px; border: 1px solid var(--crew-line); border-radius: 8px; }
+.avatar-designer-preview label { width: 100%; }
+.avatar-designer-controls { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.avatar-designer-controls h3 { font-size: 15px; }
+.avatar-designer-controls > p { color: var(--muted); font-size: 12px; }
+.avatar-designer-controls > .button { justify-self: start; }
+.avatar-presets { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+.avatar-presets .button { min-width: 0; min-height: 44px; padding: 4px; font-size: 12px; }
+.avatar-parts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.avatar-editor select { min-height: 40px; border-color: var(--muted); }
+.crew-roster-picker { display: grid; gap: 8px; min-width: 0; padding-block-start: 8px; border: 0; }
+.crew-roster-picker > .button { justify-self: start; }
+.crew-roster-picker legend { color: var(--ink); font-weight: 720; font-size: 14px; }
+.crew-roster-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.crew-roster-card { min-width: 0; display: grid; align-content: start; justify-items: start; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; color: var(--ink); background: var(--surface); overflow-wrap: anywhere; }
+label.crew-roster-card { cursor: pointer; }
+.crew-roster-card[data-selected=true], .crew-roster-card--captain { border-color: var(--brand); background: var(--brand-soft); color: var(--ink); }
+.crew-roster-card:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.crew-roster-card:hover { border-color: var(--brand); }
+.crew-roster-card > div { display: flex; align-items: flex-start; justify-content: space-between; color: var(--brand); width: 100%; }
+.crew-roster-card input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--brand); }
+.crew-roster-card strong { font-size: 15px; }
+.crew-roster-card p, .crew-roster-card small { color: var(--muted); font-size: 12px; }
+.crew-roster-card .view-tag { margin-top: 4px; }
+.skill-filter { padding-block-end: 0; }
+.skill-repositories { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.skill-repositories .button { display: block; white-space: normal; height: auto; min-height: 44px; padding: 8px; text-align: start; overflow-wrap: anywhere; }
+.skill-repositories small { color: var(--muted); display: block; font-size: 11px; }
+.skill-integration { padding: 8px 12px; border-inline-start: 2px solid var(--brand); color: var(--ink); background: var(--brand-soft); font-size: 13px; }
+.skill-origin, .market-source { overflow-wrap: anywhere; }
+.market-card .market-source { color: var(--brand); font-size: 12px; }
+@media (max-width: 620px) {
+  .avatar-editor { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .avatar-designer-preview { grid-template-columns: auto minmax(0,1fr); align-items: center; }
+  .avatar-editor select { min-height: 44px; }
+  .crew-roster-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .skill-repositories { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

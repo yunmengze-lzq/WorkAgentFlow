@@ -1,0 +1,6 @@
+{$WORKBENCH_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy workbench:4188 {
+		stream_timeout 8h
+	}
+}

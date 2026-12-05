@@ -1,0 +1,44 @@
+{
+  "name": "agent-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:server": "tsx watch server/main.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/main.ts",
+    "test": "tsx --test server/*.test.ts",
+    "test:browser": "tsx --test scripts/browser-publishing-e2e.ts",
+    "rank-evidence": "tsx scripts/rank-evidence.ts",
+    "collect-evidence": "tsx scripts/collect-evidence.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^10.1.12",
+    "@resvg/resvg-js": "^2.6.2",
+    "@xyflow/react": "^12.12.1",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.8",
+    "lucide-react": "^1.7.0",
+    "playwright": "^1.65.2",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tsx": "^4.23.15",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "typescript": "^5.9",
+    "vite": "^7"
+  }
+}
