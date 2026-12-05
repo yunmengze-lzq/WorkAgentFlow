@@ -346,7 +346,7 @@ export function App() {
     const value = await api<RunDetail>(`/workflows/${flow.id}/run`, 'POST', { mode, input, version: usePublished ? 'published' : 'draft', nodeId: testNode?.id, reuseRun })
     setWorkflowId(flow.id); setDraft(flow); selectRun(value.run.id); setDetail(value); setModal(undefined)
     if (screen !== 'crew') setScreen(mobile ? 'runs' : 'canvas')
-    if (testNode) setSelected(testNode.id)
+    if (testNode) { setSelected(testNode.id); setEditing(false); setTab('run') }
     await loadWorkspace()
   }
 

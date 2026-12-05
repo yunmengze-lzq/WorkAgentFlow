@@ -225,7 +225,7 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
   const title = '第一次考公，职位表先核对哪几栏？'
   const url = 'https://mp.weixin.qq.com/s/workbench-fixture'
   const article = { title, digest: '先核对条件，再看岗位表。',
-    caption: '先做一张筛选表。\n\n## 核对资格\n\n### 核对专业\n\n按 **专业全称** 找对照项。',
+    caption: '先做一张筛选表。\n\n## 核对资格\n\n### 核对专业\n\n按 **专业全称** 找对照项。\n\n## 最后再核对一遍',
     checks: ['只保留核对流程，具体报名要求以公告为准。'], sources: [1] }
   const png = (await readFile('public/content.png')).toString('base64')
   const textPrompts: string[] = [], imagePrompts: string[] = []
@@ -238,7 +238,10 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
       textPrompts.push(instructions)
       return Response.json({ choices: [{ message: { content: JSON.stringify(instructions.includes('职责：选题编辑') ? {
         brief: '按实际填表顺序讲解，聚焦新手第一遍筛选。', angles: ['核对岗位资格', '比较地点与偏好'],
-      } : instructions.includes('职责：排版编辑') ? { caption: article.caption.replace('按 **专业全称**', '- 按 **专业全称**') } : article) } }], usage: { prompt_tokens: 150, completion_tokens: 280, total_tokens: 430 } })
+      } : instructions.includes('职责：排版编辑') ? { lead: 0, emphasis: [{ block: 3, phrase: '专业全称' }],
+        cover: { scene: '两份用于核对专业名称的独立资料页', purpose: '说明准备对照资料' },
+        inline: { block: 3, scene: '一只笔对照两个容易混淆的近似名称', purpose: '说明按原字逐一对照' },
+      } : article) } }], usage: { prompt_tokens: 150, completion_tokens: 280, total_tokens: 430 } })
     }
     assert.match(hostname, /volces\.com$/)
     imagePrompts.push(data.prompt)
@@ -276,7 +279,16 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
         const editor = document.querySelector('.ProseMirror');
         const picture = '<img width="15" height="15" src="https://mmbiz.qpic.cn/fixture">';
         editor.onpaste = event => { editor.innerHTML = event.clipboardData.getData('text/html'); };
-        document.querySelector('.js_img_dropdown_menu input').onchange = () => editor.insertAdjacentHTML('beforeend', picture);
+        let imageRange;
+        document.querySelector('.js_img_dropdown_menu input').onchange = () => {
+          const template = document.createElement('template'); template.innerHTML = picture;
+          if (imageRange) imageRange.insertNode(template.content.cloneNode(true));
+          else editor.insertAdjacentHTML('beforeend', picture);
+        };
+        [...document.querySelectorAll('button')].find(button => button.textContent === '图片').onpointerdown = () => {
+          const selection = document.getSelection();
+          if (selection.rangeCount) imageRange = selection.getRangeAt(0).cloneRange();
+        };
         document.querySelector('.js_share_type_none_image').onclick = () => document.querySelector('#library').hidden = false;
         document.querySelector('#library').onclick = () => document.querySelector('.weui-desktop-dialog_img-picker').hidden = false;
         document.querySelector('.js_upload_btn_container input').onchange = () => document.querySelector('#choose').disabled = false;
@@ -339,10 +351,10 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
     assert.ok(imagePrompts.every(prompt => prompt.includes('编辑手绘') && prompt.includes('生图构图与封面')))
     await desk.getByRole('button', { name: '通过', exact: true }).click()
     await until(read, value => value.status === 'success')
-    await desk.getByRole('region', { name: '内容运营进度' }).getByText('已应用排版调整，排版前后正文一致。', { exact: true }).waitFor()
+    await desk.getByRole('region', { name: '内容运营进度' }).getByText('排版前后正文一致，已检查引言、重点和配图位置', { exact: true }).waitFor()
     await desk.getByRole('button', { name: '选题与资料', exact: true }).click()
     await desk.getByText('本次 Skill 加载回执', { exact: true }).click()
-    await desk.getByText('排版编辑 · 公众号 · 长文排版 v5', { exact: true }).waitFor()
+    await desk.getByText('排版编辑 · 公众号 · 长文排版 v6', { exact: true }).waitFor()
     await desk.getByRole('button', { name: '发布回执', exact: true }).click()
     const endpoint = origin + '/api/runs/' + id + '/wechat-browser-publication'
     const press = async (name: string, tail = '') => {
@@ -356,6 +368,9 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
     const platform = platformContext!
     const editor = platform.pages().find(page => page.url().includes('/cgi-bin/appmsg'))!
     assert.ok(editor, blocked.message)
+    const editorContent = await editor.locator('.ProseMirror').innerHTML()
+    assert.ok(editorContent.indexOf('src="https://mmbiz.qpic.cn/fixture"') > editorContent.indexOf('找对照项'), blocked.publication?.message + ' ' + editorContent)
+    assert.ok(editorContent.indexOf('src="https://mmbiz.qpic.cn/fixture"') < editorContent.indexOf('最后再核对一遍'))
     const pageCount = platform.pages().length
     const editorURL = editor.url()
     let editorNavigations = 0
@@ -386,7 +401,7 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
     assert.equal(await editor.locator('.ProseMirror h3').innerText(), '核对专业')
     assert.equal(await editor.locator('.ProseMirror strong').innerText(), '专业全称')
     assert.equal(await editor.locator('.ProseMirror strong [leaf]').innerText(), '专业全称')
-    assert.equal(await editor.locator('.ProseMirror ul > li').innerText(), '按 专业全称 找对照项。')
+    assert.equal(await editor.locator('.ProseMirror p').filter({ hasText: '找对照项。' }).innerText(), '按 专业全称 找对照项。')
     assert.equal(await editor.locator('.ProseMirror p').first().evaluate(el => getComputedStyle(el).fontSize), '16px')
     assert.equal((await press('继续核对发布回执', '/continue')).publication?.attention, 'verify')
     await editor.locator('#result').evaluate(el => {

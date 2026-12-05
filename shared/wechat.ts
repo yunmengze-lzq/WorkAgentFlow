@@ -9,9 +9,9 @@ export function wechatLayoutStep(skills: Skill[]): Step & { agent: NonNullable<S
     id: 'wechat-layout', kind: 'agent', name: '排版编辑', description: '把核对后的正文整理成所选公众号版式。',
     position: { x: 1325, y: 0 }, sampleTask: 'wechat-layout',
     agent: {
-      ...agentDefaults(), avatar: 'pen', role: '排版编辑', format: 'json', maxOutput: 6500,
+      ...agentDefaults(), avatar: 'pen', role: '排版编辑', format: 'json', maxOutput: 1100,
       profile: { name: '排版编辑', personality: '重视阅读节奏与信息层级', specialty: '公众号小节、清单及移动端阅读', handoff: '将排版后的正文交给视觉编辑' },
-      instructions: '只处理已核对正文的排版。使用输入指定的 layout，以空行区分自然段，用 ##、###、编号列表、清单、引用和 **强调** 组织原文字句。按原有顺序完整保留每个字、数字、标点、标题措辞和引用标号。可以增删 Markdown 标记、移动换行。输出单一 JSON 对象，唯一字段 caption 为排版后的 Markdown 正文。',
+      instructions: '阅读已核对的分段稿，选择引言卡、重点标记与真正有帮助的插图位置。引用原文短语，制作版式方案。封面表现这篇文章特有的议题，正文插图讲清一个有用的例子。保留作者的文字和结构。',
       skills: skills.filter(skill => skill.id === 'wechat-method-layout' && skill.kind !== 'guide'),
     },
   }

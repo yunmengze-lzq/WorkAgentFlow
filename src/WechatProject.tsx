@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Download, ExternalLink, Image, Layers3, Play, Settings2 } from 'lucide-react'
 import type { Approval, Data, Provider, Run, RunDetail, RunEvent, Skill } from '../shared/workbench.ts'
 import type { PlatformBrowserStatus } from '../shared/platformAccounts.ts'
-import { attemptOf } from '../shared/workbench.ts'
-import { wechatLayout, wechatLayouts, wechatSeedreamModel, type WechatPreferences, type WechatLayout } from '../shared/wechatEditorial.ts'
+import { attemptOf, providers } from '../shared/workbench.ts'
+import { wechatLayout, wechatLayouts, type WechatPreferences, type WechatLayout } from '../shared/wechatEditorial.ts'
+import { ModelPicker } from './ModelPicker.tsx'
 import { api } from './api.ts'
 import { WechatDraft } from './WechatDraft.tsx'
 import { PlatformBrowserConnection } from './PlatformBrowserConnection.tsx'
@@ -22,6 +23,7 @@ const layoutDescriptions = { guide: '按行动顺序读', analysis: '围绕事�
 const settingsRoute = (id: string) => '/wechat/settings?project=' + encodeURIComponent(id)
 type ProjectSettings = {
   defaults: WechatPreferences; calendar: EditorialItem[]; account?: string; visual: boolean
+  missingProviders: Provider[]
   layoutSkills: { node: string; name: string; version: number; source?: string }[]
 }
 
@@ -64,11 +66,14 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
   const [revision, setRevision] = useState(0)
   const [browserStatus, setBrowserStatus] = useState<PlatformBrowserStatus['state']>()
   const [illustration, setIllustration] = useState(true)
+  const [imageModel, setImageModel] = useState('')
   const [imageProvider, setImageProvider] = useState<'template' | 'seedream' | 'openai'>(() => connections.seedream ? 'seedream' : connections.openai ? 'openai' : 'template')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const visual = data?.visual
   const account = data?.account
+  const missingProviders = data?.missingProviders ?? []
+  const canCreate = !!data && missingProviders.length === 0
 
   useEffect(() => {
     let alive = true
@@ -83,7 +88,7 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
       onRun(await api<RunDetail>('/wechat/start?project=' + encodeURIComponent(id), 'POST', {
         mode: 'live', topic: topic.trim(), itemId: selected?.id, layout, illustration,
         goal: fields.get('goal') || selected?.angle.slice(0, 160) || '', imageProvider, imageDirection: fields.get('imageDirection') ?? '',
-        imageModel: String(fields.get('imageModel') ?? '').trim() || undefined }))
+        imageModel: imageModel.trim() || undefined }))
       setComposer(false)
       setRevision(value => value + 1)
     } catch (cause) { setError((cause as Error).message) }
@@ -121,24 +126,22 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
       </details>}
       <fieldset className="wechat-media-picker form-stack">
         <legend><Image size={16}/>封面与配图</legend>
-        <label>图片来源<select value={imageProvider} onChange={event => setImageProvider(event.target.value as typeof imageProvider)}>
+        <label>图片来源<select value={imageProvider} onChange={event => { setImageProvider(event.target.value as typeof imageProvider); setImageModel('') }}>
           <option value="template">版式模板</option>
           <option value="seedream" disabled={!visual || !connections.seedream}>AI 生图 · Seedream{connections.seedream ? '' : '（未接入）'}</option>
           <option value="openai" disabled={!visual || !connections.openai}>AI 生图 · OpenAI{connections.openai ? '' : '（未接入）'}</option>
         </select></label>
         {visual && !connections.seedream && !connections.openai && <button type="button" className="button button--quiet" onClick={onModels}>连接图片模型</button>}
         <label className="wechat-illustration"><input type="checkbox" checked={illustration} onChange={event => setIllustration(event.target.checked)}/>
-          {imageProvider === 'template' ? '插入正文导航图' : '另外生成一张正文插图'}</label>
+          {imageProvider === 'template' ? '插入正文导航图' : '需要时为关键段落制作解释图'}</label>
         {imageProvider !== 'template' && <label>图片风格<input name="imageDirection" maxLength={90} placeholder="例如 暖色手绘、留白、简洁场景"/></label>}
-        {imageProvider === 'seedream' && <details className="data-details"><summary>Seedream 模型</summary>
-          <label>模型 ID 或推理接入点<input name="imageModel" maxLength={120} pattern="(doubao-seedream-|ep-)[a-z0-9\-]+" placeholder={wechatSeedreamModel}/></label>
-          <small className="muted">留空使用 Seedream 5.0 Flash。</small>
-        </details>}
+        {imageProvider !== 'template' && <ModelPicker key={imageProvider} slot={imageProvider === 'seedream' ? 'seedreamImage' : 'openaiImage'}
+          value={imageModel} onChange={setImageModel} inherit/>}
       </fieldset>
       <div className="wechat-compose-actions"><div className="row-actions">
-        <button className="button button--primary" disabled={busy || !connections.deepseek}><Play size={16}/>{busy ? '启动中…' : '开始制作文章'}</button>
+        <button className="button button--primary" disabled={busy || !canCreate}><Play size={16}/>{busy ? '启动中…' : '开始制作文章'}</button>
       </div><small>{account || browserStatus === 'connected' ? '生成后先审核图文，再确认发布到目标公众号。' : '可以先制稿，发布时再选接入方式。'}</small>{!account && browserStatus !== 'connected' && <button type="button" className="button button--quiet" onClick={onPlatforms}>接入公众号</button>}</div>
-      {!connections.deepseek && <button className="button" type="button" onClick={onModels}>连接文本模型</button>}
+      {missingProviders.length > 0 && <button className="button" type="button" onClick={onModels}>连接 {missingProviders.map(provider => providers[provider]).join('、')}</button>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </form>
     </Dialog>}

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { modelDefaults, type Data, type Provider, type Usage } from '../shared/workbench.ts'
-import { modelKey } from './modelCredentials.ts'
+import { modelKey, modelPreset } from './modelCredentials.ts'
 import { AppError } from './validation.ts'
 const urls = {
   deepseek: 'https://api.deepseek.com/chat/completions',
@@ -17,8 +17,8 @@ export function connections(): Record<Provider, boolean> {
   return { openai: !!modelKey('openai'), deepseek: !!modelKey('deepseek'), seedream: !!modelKey('seedream') }
 }
 
-export function requireConnection(provider: Provider) {
-  if (!connections()[provider]) throw new AppError(`尚未配置 ${label[provider]}。请打开右上角「设置 → 模型接入」，或使用样例模式。`, 422)
+export function requireConnection(provider: Provider, node?: string) {
+  if (!connections()[provider]) throw new AppError(`${node ? '「' + node + '」使用 ' + label[provider] + '，请先配置该供应商' : '尚未配置 ' + label[provider]}。请在「设置 → 模型接入」保存该供应商的密钥。`, 422)
 }
 
 const asObject = (value: unknown): Data => value && typeof value === 'object' && !Array.isArray(value) ? value as Data : {}
@@ -105,7 +105,7 @@ export async function textCompletion(options: {
   maxOutput: number; json?: boolean; web?: boolean; onUsage: (usage: Usage) => void; onDraft?: (draft: string) => void;
 }) {
   const { provider, instructions, input, maxOutput, json, web, onUsage, onDraft } = options
-  const model = options.model?.trim() || defaults[provider]
+  const model = options.model?.trim() || modelPreset(provider === 'deepseek' ? 'deepseekText' : 'openaiText')
   const start = Date.now()
   if (provider === 'deepseek') {
     const result = await modelRequest(urls.deepseek, provider, {
@@ -148,7 +148,7 @@ export async function imageCompletion(options: {
   provider: 'openai' | 'seedream'; model?: string; prompt: string; directory: string; onUsage: (usage: Usage) => void; landscape?: boolean; portrait?: boolean
 }) {
   const { provider, prompt, directory, onUsage } = options
-  const model = options.model?.trim() || (provider === 'seedream' ? defaults.seedream : defaults.openaiImage)
+  const model = options.model?.trim() || modelPreset(provider === 'seedream' ? 'seedreamImage' : 'openaiImage')
   const start = Date.now()
   const imagePrompt = prompt.slice(0, provider === 'seedream' ? 12_000 : 32_000)
   const result = provider === 'seedream'

@@ -25,8 +25,9 @@ import { readDiscovery, skillDiscovery } from './discovery.ts'
 import { evidenceArchive, fileArchive } from './evidenceArchive.ts'
 import { Engine, pendingApprovals } from './engine.ts'
 import { analyzeSkill } from './skillAnalysis.ts'
-import { connections, textCompletion } from './providers.ts'
-import { modelCredentialSettings, saveInstagramCredential, saveModelKey, savedPlatform } from './modelCredentials.ts'
+import { connections, requireConnection, textCompletion } from './providers.ts'
+import { modelIdPattern, modelSlots } from '../shared/modelCatalog.ts'
+import { modelCredentialSettings, saveInstagramCredential, saveModelKey, saveModelPreset, savedPlatform } from './modelCredentials.ts'
 import { readOwnInstagram } from './instagramSources.ts'
 import { seedWorkbenchMethods } from './workbenchMethods.ts'
 import { accountStates, checkXhsDevice, configurePlatform, douyinAuthorization, finishDouyin, readAccount, startXhsDevice, wechatDraftClient } from './platformAccounts.ts'
@@ -230,6 +231,14 @@ export async function createApp(options: AppOptions) {
     requireCredentialAccess(request.headers.host)
     const { ownPosts } = await readOwnInstagram(undefined, false)
     return { readCount: ownPosts.length }
+  })
+  app.put('/api/model-presets/:slot', { bodyLimit: 1024 }, request => {
+    requireCredentialAccess(request.headers.host)
+    const { slot } = z.object({ slot: z.enum(modelSlots) }).parse(request.params)
+    const { model } = z.object({ model: z.string().trim().regex(modelIdPattern) }).parse(request.body)
+    saveModelPreset(slot, model)
+    store.event()
+    return modelCredentialSettings()
   })
   app.put('/api/model-connections/:provider', { bodyLimit: 4096 }, request => {
     requireCredentialAccess(request.headers.host)
@@ -506,17 +515,15 @@ export async function createApp(options: AppOptions) {
       const item = itemId ? items.find(row => row.id === itemId) : undefined
       if (itemId && !item) throw new v.AppError('这条排期已移除。', 404)
       if (item?.runId) return engine.detail(item.runId)
-      const active = store.runsWith(['queued', 'running', 'approval']).find(runId => {
-        const run = store.get<Run>('runs', runId)
-        return run?.workflowId === id && run.mode === mode && !run.isolatedNode
-      })
-      if (active) {
-        if (item) throw new v.AppError('项目里还有一篇正在制作或待审核，请先处理。', 409)
-        return engine.detail(active)
-      }
       const { flow, playbookRevision } = xhsRuntimeWorkflow(store, workflow(id), id)
       const input = editorialRunInput(store, id, item?.topic ?? topic ?? (mode === 'sample' ? xhsPilotTopic : xhsTopic(id)), mode === 'sample', item?.angle)
-      const run = engine.start(flow, { input: { ...input, playbookRevision }, mode, version: null })
+      if (!item) {
+        const active = store.workflowRuns([id], -1).find(run => run.mode === mode && !run.isolatedNode &&
+          !store.get('metadata', noteTrashKey(run.id)) && ['queued', 'running', 'approval'].includes(run.status) &&
+          !run.input.editorialItemId && run.input.niche === input.niche && run.input.playbookRevision === playbookRevision)
+        if (active) return engine.detail(active.id)
+      }
+      const run = engine.start(flow, { input: { ...input, playbookRevision, ...(item && { editorialItemId: item.id }) }, mode, version: null })
       if (item) assignEditorialRun(store, id, item.id, run.id)
       return reply.code(201).send(engine.detail(run.id))
     })
@@ -632,7 +639,9 @@ export async function createApp(options: AppOptions) {
       return skill ? [{ node: node.name, name: skill.name, version: skill.version, source: skill.source }] : []
     })
     return { defaults: currentWechatPreferences(flow.id), calendar: editorialItems(store, flow.id), account: flow.id === wechatOperationId && savedPlatform('wechat') ? wechatDraftClient().label : undefined,
-      visual: flow.graph.nodes.some(node => node.sampleTask === 'wechat-visual'), layoutSkills }
+      visual: flow.graph.nodes.some(node => node.sampleTask === 'wechat-visual'), layoutSkills,
+      missingProviders: [...new Set(flow.graph.nodes.flatMap(node => node.sampleTask !== 'wechat-visual' && node.agent && !connections()[node.agent.provider] ? [node.agent.provider] : []))],
+    }
   })
   app.post('/api/wechat/check-connection', async request => {
     requireCredentialAccess(request.headers.host)
@@ -667,14 +676,14 @@ export async function createApp(options: AppOptions) {
       goal: z.string().trim().max(160).optional(), replyStyle: wechatPreferences.shape.reply.optional(), audience: wechatPreferences.shape.audience.optional(),
       voice: wechatPreferences.shape.voice.optional(), column: wechatPreferences.shape.column.optional(),
       imageProvider: z.enum(['template', 'seedream', 'openai']).optional(), imageDirection: z.string().trim().max(90).optional(),
-      imageModel: z.string().trim().max(120).regex(/^(?:doubao-seedream-|ep-)[a-z\d-]+$/).optional(),
+      imageModel: z.string().trim().max(120).regex(modelIdPattern).optional(),
     }).strict().parse(request.body)
     const flow = wechatProject(request.query)
     const item = itemId ? editorialItems(store, flow.id).find(row => row.id === itemId) : undefined
     if (itemId && (!item || item.topic !== topic || mode !== 'live')) throw new v.AppError('选题已更改，请刷新计划。', 409)
     if (item?.runId) return engine.detail(item.runId)
-    if (mode === 'live' && flow.graph.nodes.some(node => node.agent && !connections()[node.agent.provider])) {
-      throw new v.AppError('请先在设置中接入项目 Agent 使用的模型。', 422)
+    if (mode === 'live') for (const node of flow.graph.nodes) {
+      if (node.sampleTask !== 'wechat-visual' && node.agent) requireConnection(node.agent.provider, node.name)
     }
     if (mode === 'live' && imageProvider && imageProvider !== 'template') {
       if (!connections()[imageProvider]) throw new v.AppError('请先在模型接入配置选中的图片模型。', 422)
@@ -685,7 +694,7 @@ export async function createApp(options: AppOptions) {
     const input = { topic, audience: audience ?? defaults.audience, voice: voice ?? defaults.voice, column: column ?? defaults.column,
       replyStyle: replyStyle ?? defaults.reply, goal: goal || item?.angle.slice(0, 160) || '', layout: wechatLayout(layout), illustration: illustration ?? true,
       targetPlatform: 'wechat', imageProvider: mode === 'live' ? imageProvider ?? 'template' : 'template',
-      ...(imageDirection && { imageDirection }), ...(mode === 'live' && imageProvider === 'seedream' && imageModel && { imageModel }),
+      ...(imageDirection && { imageDirection }), ...(mode === 'live' && imageProvider !== 'template' && imageModel && { imageModel }),
       ...(client && { account: client.label }), }
     const ongoing = !item && store.workflowRuns([flow.id], 20).find(run => run.mode === mode && !run.isolatedNode &&
       JSON.stringify(run.input) === JSON.stringify(input) && ['queued', 'running', 'approval'].includes(run.status) && !store.get('metadata', noteTrashKey(run.id)))
@@ -886,6 +895,7 @@ export async function createApp(options: AppOptions) {
     }
     const reuse = input.reuseRun && input.nodeId ? engine.replayInput(input.reuseRun, current.id, input.nodeId) : undefined
     const chosenInput = input.mode === 'sample' && !Object.keys(input.input).length ? current.sample ?? sampleInput(current.template) : input.input
+    if (version === null && input.nodeId && isXhsOperation(current.id)) current = xhsRuntimeWorkflow(store, current, current.id).flow
     const run = engine.start(current, { ...input, input: chosenInput, version, reuse })
     return reply.code(201).send(engine.detail(run.id))
   })
@@ -1260,6 +1270,13 @@ export async function createApp(options: AppOptions) {
     return reply.code(201).send(flow)
   })
 
+  app.post('/api/agents/test', (request, reply) => {
+    const { name, description, config, input } = v.agentAsset.extend({ input: v.data }).parse(request.body)
+    const node = { id: 'agent-under-test', kind: 'agent' as const, name, description, position: { x: 0, y: 0 }, agent: config }
+    const run = engine.start({ id: 'agent-debug', name: name + ' · 调试', description, published: null, updatedAt: 0, revision: 1,
+      graph: { nodes: [node], edges: [] } }, { input, mode: 'live', version: null, nodeId: node.id })
+    return reply.code(201).send(engine.detail(run.id))
+  })
   app.post('/api/agents', async (request, reply) => {
     const agent = savedAgent(v.agentAsset.parse(request.body))
     store.transaction(() => { store.put('agents', agent.id, agent); store.event() })

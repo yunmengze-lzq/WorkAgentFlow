@@ -4,8 +4,37 @@ import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 import { z } from 'zod'
-import { wechatBlocks, wechatEmphasisParts, wechatLayout, wechatLayouts, wechatListItems, wechatPlainText } from '../shared/wechatEditorial.ts'
+import { wechatBlocks, wechatEmphasisParts, wechatLayout, wechatLayouts, wechatListItems, wechatPlainText, wechatReadingBlocks } from '../shared/wechatEditorial.ts'
 import { AppError } from './validation.ts'
+
+const visualBrief = z.object({ scene: z.string().trim().min(12).max(360), purpose: z.string().trim().min(4).max(140) })
+const layoutPlan = z.object({
+  lead: z.literal(0).optional(),
+  emphasis: z.array(z.object({ block: z.number().int().nonnegative(), phrase: z.string().trim().min(2).max(26) })).max(5).optional(),
+  cover: visualBrief.optional(),
+  inline: visualBrief.extend({ block: z.number().int().nonnegative() }).optional(),
+})
+
+export function checkedWechatLayout(caption: string, candidate: unknown) {
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return undefined
+  const fields = candidate as Record<string, unknown>
+  const blocks = wechatBlocks(caption)
+  const lead = layoutPlan.shape.lead.safeParse(fields.lead).data
+  const emphasis = Array.isArray(fields.emphasis) ? fields.emphasis.flatMap(item =>
+    layoutPlan.shape.emphasis.unwrap().element.safeParse(item).data ?? []).slice(0, 5) : undefined
+  const inline = layoutPlan.shape.inline.safeParse(fields.inline).data
+  const cover = layoutPlan.shape.cover.safeParse(fields.cover).data
+  const leadBlock = lead === 0 && ['paragraph', 'quote'].includes(blocks[0]?.kind) && blocks[0].text.length <= 155
+  const marked = emphasis?.filter(({ block, phrase }) =>
+    ['paragraph', 'quote'].includes(blocks[block]?.kind) && wechatPlainText(blocks[block].text).includes(phrase) && !phrase.includes('*'))
+    .filter((item, index, entries) => entries.findIndex(other => other.block === item.block) === index)
+  return {
+    ...(leadBlock && { lead }),
+    ...(marked?.length && { emphasis: marked }),
+    ...(cover && { cover }),
+    ...(inline && inline.block > 0 && ['paragraph', 'list'].includes(blocks[inline.block]?.kind) && { inline }),
+  }
+}
 
 export const wechatArticle = z.object({
   title: z.string().trim().min(1).max(32),
@@ -15,6 +44,7 @@ export const wechatArticle = z.object({
   layout: z.enum(['guide', 'analysis', 'column']).optional(),
   column: z.string().trim().min(1).max(36).optional(),
   illustration: z.boolean().optional(),
+  layoutPlan: layoutPlan.optional(),
   useAiCover: z.boolean().optional(),
   coverArt: z.string().regex(/^\/api\/artifacts\/[a-f\d-]{36}\.png$/).optional(),
   inlineArt: z.string().regex(/^\/api\/artifacts\/[a-f\d-]{36}\.png$/).optional(),
@@ -28,7 +58,7 @@ export function checkedWechatArticle(value: unknown) {
   if (/[�]/u.test([article.data.title, article.data.digest, article.data.caption, ...(article.data.titles ?? [])].join(''))) {
     throw new AppError('文章有无法识别的字符，请改写相应内容。', 422)
   }
-  return article.data
+  return { ...article.data, ...(article.data.layoutPlan && { layoutPlan: checkedWechatLayout(article.data.caption, article.data.layoutPlan) }) }
 }
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -42,22 +72,25 @@ export function wechatBody(caption: string, article?: Article, insertedImage?: s
   }
   const layout = wechatLayout(article.layout)
   const { accent, paper, ink } = wechatLayouts[layout]
-  const prose = 'font-size:16px;line-height:1.85;color:#252825'
+  const prose = `font-size:16px;line-height:${layout === 'column' ? 1.95 : 1.85};color:#252825`
   const leaf = (text: string) => `<span leaf="">${escape(text).replace(/\r?\n/g, '<br/>')}</span>`
   const inline = (text: string) => wechatEmphasisParts(text).map((part, index) => index % 2 ?
     `<strong style="color:${ink};border-bottom:2px solid ${paper}">${leaf(part)}</strong>` : part ? leaf(part) : '').join('')
   const headingFrame = layout === 'analysis' ? `border-left:3px solid ${accent};padding-left:10px;` : layout === 'column' ?
-    `border-top:1px solid ${paper};padding-top:12px;` : ''
+    `border-top:1px solid ${paper};padding-top:12px;` : `border-bottom:1px solid ${paper};padding-bottom:8px;`
   let heading = 0
-  const html = wechatBlocks(caption).map(({ kind, text, subheading, ordered }, index) => {
+  const inlineIndex = article.inlineArt ? article.layoutPlan?.inline?.block ?? 0 : 0
+  const blocks = wechatReadingBlocks(caption, article.layoutPlan)
+  const numberedByAuthor = blocks.some(block => block.kind === 'heading' && /^第[一二三四五六七八九十\d]+[步节项]/u.test(block.text))
+  const html = blocks.map(({ kind, text, subheading, ordered }, index) => {
     const value = inline(text)
     const listTag = ordered ? 'ol' : 'ul'
     const block = kind === 'heading' ? subheading ? `<h3 style="margin:18px 0 9px;color:${ink};font-size:17px;line-height:1.5">${value}</h3>` :
-      `<h2 style="margin:28px 0 12px;${headingFrame}color:${ink};font-size:21px;line-height:1.4">${layout === 'guide' ? `<span style="color:${accent};font-size:14px">${leaf(String(++heading).padStart(2, '0') + ' · ')}</span>` : ''}${value}</h2>` :
+      `<h2 style="margin:28px 0 12px;${headingFrame}color:${ink};font-size:21px;line-height:1.4">${layout === 'guide' && !numberedByAuthor ? `<span style="color:${accent};font-size:14px">${leaf(String(++heading).padStart(2, '0') + '  /  ')}</span>` : ''}${value}</h2>` :
       kind === 'quote' ? `<blockquote style="margin:20px 0;padding:${index === 0 ? '17px 18px' : '13px 16px'};background:${paper};border-left:3px solid ${accent};color:${ink};font-size:${index === 0 ? 17 : 16}px;line-height:1.75">${value}</blockquote>` :
         kind === 'list' ? `<${listTag} style="margin:0 0 16px;padding-left:24px;${prose}">` + wechatListItems(text).map(item => `<li style="margin-bottom:6px">${inline(item)}</li>`).join('') + `</${listTag}>` :
         `<p style="margin:0 0 16px;${prose}">${value}</p>`
-    return block + (index === 0 && insertedImage ? `<p><img style="display:block;width:100%;height:auto" src="${escape(insertedImage)}" alt="${article.inlineArt ? '文章主题插图' : '本文导航'}"/></p>` : '')
+    return block + (index === inlineIndex && insertedImage ? `<p><img style="display:block;width:100%;height:auto" src="${escape(insertedImage)}" alt="${escape(article.inlineArt ? article.layoutPlan?.inline?.purpose ?? '文章主题插图' : '本文导航')}"/></p>` : '')
   }).join('')
   const refs = sources.length ? `<h2 style="margin:30px 0 12px;padding-top:12px;border-top:1px solid ${paper};color:${ink};font-size:16px">${leaf('资料来源')}</h2>` + sources.map(source =>
     `<p style="margin:0 0 9px;color:#495450;font-size:13px;line-height:1.6;word-break:break-all">${leaf(`[${source.id}] ${source.title}`)}<br/>${leaf(source.url)}</p>`).join('') : ''

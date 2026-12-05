@@ -9,6 +9,7 @@ import { AppError } from './validation.ts'
 import { isWechatOperation, wechatOperationId } from '../shared/wechat.ts'
 import { evidenceForWechat } from './wechatResearch.ts'
 import { publicURL } from './instagramSources.ts'
+import { wechatReadingBlocks, wechatPlainText, wechatListItems } from '../shared/wechatEditorial.ts'
 import { checkedWechatArticle, readWechatArt, savedWechatGraphic, wechatBody } from './wechatArticle.ts'
 import { continueWechatArticle, findWechatPublication, focusWechatEditor, resumeWechatArticle, submitSavedWechatArticle, submitWechatArticle, type WechatClickStage } from './wechatBrowserPublication.ts'
 import type { platformBrowser } from './platformBrowser.ts'
@@ -172,8 +173,11 @@ export function wechatDrafts(store: Store, artifactDirectory: string) {
           const inline = article.illustration ? article.inlineArt ? await readWechatArt(artifactDirectory, article.inlineArt) :
             await savedWechatGraphic(artifactDirectory, run.id, article, 'outline') : undefined
           if (!cover || article.illustration && !inline) throw new AppError('审核稿缺少封面或正文配图。', 422)
+          const anchor = article.inlineArt && article.layoutPlan?.inline ?
+            wechatReadingBlocks(article.caption, article.layoutPlan)[article.layoutPlan.inline.block] : undefined
+          const inlineAnchor = anchor ? (anchor.kind === 'list' ? wechatListItems(anchor.text) : [anchor.text]).map(wechatPlainText).join('') : undefined
           const payload = {
-            ...article, runId: run.id, cover, coverName: 'workbench-cover-' + run.id, inline, html: wechatBody(article.caption, article, undefined, sources),
+            inlineAnchor, ...article, runId: run.id, cover, coverName: 'workbench-cover-' + run.id, inline, html: wechatBody(article.caption, article, undefined, sources),
             account: typeof run.input.account === 'string' ? run.input.account : undefined,
           }
           const progress: Parameters<typeof submitWechatArticle>[2] = (message, step) => {

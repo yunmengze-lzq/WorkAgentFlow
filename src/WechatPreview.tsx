@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { wechatBlocks, wechatEmphasisParts, wechatLayout, wechatLayouts, wechatListItems } from '../shared/wechatEditorial.ts'
+import { wechatEmphasisParts, wechatLayout, wechatLayouts, wechatListItems, wechatReadingBlocks, type WechatLayoutPlan } from '../shared/wechatEditorial.ts'
 import type { Data } from '../shared/workbench.ts'
 
 function WechatGraphic({ article, kind }: { article: Data; kind: 'cover' | 'outline' }) {
@@ -27,11 +27,13 @@ function WechatGraphic({ article, kind }: { article: Data; kind: 'cover' | 'outl
 
 export function WechatPreview({ article, sources, cover }: { article: Data; sources?: Data[]; cover?: string }) {
   const layout = wechatLayout(article.layout)
-  const blocks = wechatBlocks(String(article.caption ?? ''))
+  const plan = article.layoutPlan as WechatLayoutPlan | undefined
+  const blocks = wechatReadingBlocks(String(article.caption ?? ''), plan)
   const generatedCover = typeof article.coverArt === 'string' && article.useAiCover !== false ? article.coverArt : undefined
   const generatedInline = typeof article.inlineArt === 'string' ? article.inlineArt : undefined
   const emphasis = (value: string) => wechatEmphasisParts(value).map((part, index) => index % 2 ? <strong key={index}>{part}</strong> : part)
   let section = 0
+  const numberedByAuthor = blocks.some(block => block.kind === 'heading' && /^第[一二三四五六七八九十\d]+[步节项]/u.test(block.text))
   return <article className="wechat-reading" data-layout={layout}>
     <div className="wechat-reading-meta"><span>{String(article.column ?? '公众号文章')}</span><span>{wechatLayouts[layout].label}</span></div>
     <h3>{String(article.title ?? '')}</h3>
@@ -42,9 +44,9 @@ export function WechatPreview({ article, sources, cover }: { article: Data; sour
         const List = ordered ? 'ol' : 'ul'
         return <div key={index}>
           {kind === 'heading' ? subheading ? <h5>{emphasis(text)}</h5> :
-            <h4>{layout === 'guide' && <small aria-hidden="true">{String(++section).padStart(2, '0')}</small>}{emphasis(text)}</h4> :
+            <h4>{layout === 'guide' && !numberedByAuthor && <small aria-hidden="true">{String(++section).padStart(2, '0')}</small>}{emphasis(text)}</h4> :
             kind === 'quote' ? <blockquote className={index === 0 ? 'wechat-intro' : undefined}>{emphasis(text)}</blockquote> : kind === 'list' ? <List>{wechatListItems(text).map((item, i) => <li key={i}>{emphasis(item)}</li>)}</List> : <p>{emphasis(text)}</p>}
-          {index === 0 && article.illustration === true && (generatedInline ? <img className="wechat-graphic" src={generatedInline} alt="AI 生成的正文插图" width={960} height={540}/> :
+          {index === (generatedInline ? plan?.inline?.block ?? 0 : 0) && article.illustration === true && (generatedInline ? <img className="wechat-graphic" src={generatedInline} alt={plan?.inline?.purpose ?? 'AI 生成的正文插图'} width={960} height={540}/> :
             blocks.some(block => block.kind === 'heading') && <WechatGraphic article={article} kind="outline"/>)}
         </div>
       })}

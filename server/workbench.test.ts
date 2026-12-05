@@ -18,6 +18,7 @@ import { Store } from './store.ts'
 import { wechatOperationId } from '../shared/wechat.ts'
 import { sumUsage } from '../shared/observability.ts'
 import { wechatSample } from './wechatResearch.ts'
+import { checkedWechatArticle, wechatBody } from './wechatArticle.ts'
 
 async function waitFor(read: () => Run, predicate: (run: Run) => boolean) {
   for (let tries = 0; tries < 200; tries++) {
@@ -186,9 +187,13 @@ test('公众号真实运行入口按 Skill 写稿、核稿及制作两张配图�
     if (hostname === 'api.deepseek.com' && pathname === '/chat/completions') {
       const instructions: string = body.messages[0].content
       writing.push(instructions)
-      const outcome = instructions.includes('职责：排版编辑') ? { caption: wechatSample.caption.replace('毕业证', '**毕业证**') } :
+      const outcome = instructions.includes('职责：排版编辑') ? {
+        emphasis: [{ block: 2, phrase: '基层工作经历' }, { block: 199, phrase: '不存在' }],
+        cover: { scene: '一张表格旁边放着年度职位需求记录', purpose: '让读者知道要逐项核对' },
+        inline: { block: 2, scene: '用两张列表对照两个相近而不同的专业名称', purpose: '呈现名称逐字对照的方法' },
+      } :
         instructions.includes('职责：选题编辑') ? { brief: '先从资格开始筛选职位。', angles: ['核对专业', '比较地区'] } :
-        instructions.includes('职责：核稿编辑') ? { ...wechatSample, checks: ['核对了前置资格和相关资料。'] } : wechatSample
+        instructions.includes('职责：核稿编辑') ? { ...wechatSample, checks: ['核对了前置资格和相关资料。'] } : { ...wechatSample, caption: undefined, paragraphs: wechatSample.caption.split('\n\n') }
       return Response.json({ choices: [{ message: { content: JSON.stringify(outcome) } }],
         usage: { prompt_tokens: 150, completion_tokens: 280, total_tokens: 430 } })
     }
@@ -217,6 +222,17 @@ test('公众号真实运行入口按 Skill 写稿、核稿及制作两张配图�
   assert.ok(engine.detail(id).events.some(event => event.nodeId === 'wechat-layout' && event.message.includes('排版前后正文一致')))
   assert.equal(attemptOf(run.nodes['wechat-write'])?.usage[0].total, 430)
   assert.equal(attemptOf(run.nodes['wechat-review'])?.input?.title, wechatSample.title)
+  assert.equal(attemptOf(run.nodes['wechat-review'])?.input?.caption, wechatSample.caption)
+  assert.match(prompts[1], /正文原段落/)
+  assert.match(prompts[1], /逐字对照/)
+  assert.doesNotMatch(prompts[0], /正文原段落/)
+  const article = checkedWechatArticle(attemptOf(run.nodes['wechat-review'])?.input)
+  assert.equal(article.layoutPlan?.emphasis?.length, 1)
+  const html = wechatBody(article.caption, article, 'https://mmbiz.qpic.cn/example.png')
+  assert.match(html, /<strong[^>]*><span leaf="">基层工作经历<\/span><\/strong>/)
+  assert.ok(html.indexOf('example.png') > html.indexOf('向招录机关咨询'))
+  assert.ok(html.indexOf('example.png') < html.indexOf('再筛我愿意去的'))
+
   const attempt = attemptOf(run.nodes['wechat-visual'])!
   assert.equal(attempt.usage.reduce((sum, usage) => sum + (usage.images ?? 0), 0), 2)
   assert.ok(prompts.every(prompt => prompt.includes(wechatSample.title) && prompt.includes('编辑手绘')))
@@ -1707,4 +1723,47 @@ test('AI 搭建先澄清，续聊生成两条带版本化 Skill 的草稿，保�
     assert.equal(ready.status, 'approval', JSON.stringify(ready.nodes))
   }
   assert.equal(service.store.list('outbox').length, 0)
+})
+
+test('工作台模型可保存和继承，Seedream Agent 调试只需生图密钥', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'workbench-agent-test-'))
+  const env = ['OPENAI_API_KEY', 'DEEPSEEK_API_KEY', 'ARK_API_KEY'] as const
+  const previous = env.map(key => process.env[key])
+  env.forEach(key => delete process.env[key])
+  process.env.ARK_API_KEY = 'test-ark'
+  loadModelCredentials(join(directory, 'credentials'))
+  const service = await setup(':memory:', undefined, join(directory, 'artifacts'))
+  t.after(async () => {
+    await service.close()
+    loadModelCredentials()
+    env.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index] })
+    await rm(directory, { recursive: true, force: true })
+  })
+  const { app, engine, store } = service
+  const png = (await readFile('public/content.png')).toString('base64')
+  const requests: { model: string; prompt: string }[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, request: RequestInit) => {
+    assert.match(new URL(url).hostname, /volces\.com$/)
+    requests.push(JSON.parse(String(request.body)))
+    return Response.json({ data: [{ b64_json: png }], usage: { generated_images: 1 } })
+  })
+  const set = (model: string, host = 'localhost') => app.inject({ method: 'PUT', url: '/api/model-presets/seedreamImage', headers: { host }, payload: { model } })
+  assert.equal((await set('ep-preview', 'public.invalid')).statusCode, 403)
+  assert.equal((await set('https://example.com/model')).statusCode, 400)
+  assert.equal((await set('ep-preview')).statusCode, 200)
+  loadModelCredentials(join(directory, 'credentials'))
+  const config = store.get<import('../shared/workbench.ts').SavedAgent>('agents', 'image')!.config
+  const preview = await app.inject({ method: 'POST', url: '/api/agents/test', payload: {
+    name: '单步视觉测试', description: '', config: { ...config, model: '', tools: ['image', 'web'] }, input: { prompt: '两张照片的重复对比' },
+  } })
+  assert.equal(preview.statusCode, 201, preview.body)
+  const { id } = preview.json<RunDetail>().run
+  const run = await waitFor(() => engine.detail(id).run, value => value.status === 'success' || value.status === 'failed')
+  assert.equal(run.status, 'success')
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].model, 'ep-preview')
+  assert.match(requests[0].prompt, /两张照片的重复对比/)
+  assert.match(requests[0].prompt, /生图构图与封面/)
+  assert.equal(attemptOf(run.nodes[run.isolatedNode!])?.usage[0].provider, 'seedream')
+  assert.ok(engine.detail(id).events.some(event => event.phase === 'research' && event.message.includes('继续运行')))
 })

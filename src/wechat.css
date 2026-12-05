@@ -32,6 +32,8 @@
 .wechat-prose h5 { margin:17px 0 8px; font-size:17px; line-height:1.4; }
 .wechat-prose blockquote { padding:9px 13px; border-left:3px solid var(--editor-accent); background:var(--editor-soft); }
 .wechat-prose blockquote.wechat-intro { padding:17px 18px; font-size:17px; line-height:1.75; }
+.wechat-reading[data-layout=guide] .wechat-prose h4 { border-bottom:1px solid var(--editor-soft); padding-bottom:8px; }
+.wechat-reading[data-layout=column] .wechat-prose { line-height:1.95; }
 .wechat-reading[data-layout=analysis] .wechat-prose h4 { border-left:3px solid var(--editor-accent); padding-left:10px; }
 .wechat-reading[data-layout=column] .wechat-prose h4 { border-top:1px solid var(--editor-soft); padding-top:12px; }
 .wechat-prose strong { border-bottom:2px solid var(--editor-soft); }

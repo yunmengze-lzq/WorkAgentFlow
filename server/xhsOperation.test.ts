@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { attemptOf, type Data, type RunDetail, type Workflow } from '../shared/workbench.ts'
 import { xhsOperationId } from '../shared/xiaohongshu.ts'
+import { xhsRuntimeWorkflow } from './xiaohongshu.ts'
 import { editorialRunInput } from './operationProjects.ts'
 import type { Engine } from './engine.ts'
 import { createApp } from './app.ts'
@@ -36,7 +37,7 @@ test('小红书图卡使用项目视觉要求和生图 Skill，保存封面及�
     calls++
     return Response.json({ data: [{ b64_json: png }], usage: { generated_images: 1 } })
   })
-  const workflow = store.get<Workflow>('workflows', xhsOperationId)!
+  const workflow = xhsRuntimeWorkflow(store, store.get<Workflow>('workflows', xhsOperationId)!).flow
   const node = workflow.graph.nodes.find(step => step.id === 'ig-design')!
   node.agent!.instructions = '使用暖色剪纸风。'
   node.agent!.inputs = []
@@ -274,4 +275,36 @@ test('复制项目隔离账号、排期、互动和工作流交付，定时只�
   assert.equal(store.scheduleHistory(id)[0].reason, '跳过：没有到期的排期选题')
   assert.equal((await app.inject(route('workspace'))).json().calendar[0].id, original.id)
   assert.equal((await app.inject(route('discussions', id))).json().discussions.length, 0)
+})
+
+test('小红书同一项目可制作不同选题，同一排期重复启动复用原运行', async t => {
+  const store = new Store(':memory:')
+  const previous = process.env.DEEPSEEK_API_KEY
+  process.env.DEEPSEEK_API_KEY = 'fixture-key'
+  let release!: () => void
+  const hold = new Promise<void>(resolve => { release = resolve })
+  t.mock.method(globalThis, 'fetch', async () => { await hold; return Response.json({ results: [] }) })
+  const { app } = await createApp({ store, artifactDirectory: 'data/test-artifacts', scheduler: false, seedPreview: false })
+  t.after(async () => {
+    release()
+    await new Promise(resolve => setTimeout(resolve, 60))
+    if (previous === undefined) delete process.env.DEEPSEEK_API_KEY
+    else process.env.DEEPSEEK_API_KEY = previous
+    await app.close()
+    store.close()
+  })
+  const plan = await app.inject({ method: 'POST', url: '/api/xiaohongshu/calendar/confirm', payload: [
+    { date: '2030-01-01', topic: '第一篇选题', angle: '' }, { date: '2030-01-02', topic: '第二篇选题', angle: '' },
+  ] })
+  assert.equal(plan.statusCode, 200, plan.body)
+  const [first, second] = plan.json()
+  const start = (itemId: string) => app.inject({ method: 'POST', url: '/api/xiaohongshu/start', payload: { itemId } })
+  const firstResponse = await start(first.id)
+  assert.equal(firstResponse.statusCode, 201, firstResponse.body)
+  const firstRun = firstResponse.json<RunDetail>().run
+  assert.ok(store.runsWith(['queued', 'running', 'approval']).includes(firstRun.id))
+  const otherResponse = await start(second.id)
+  assert.equal(otherResponse.statusCode, 201, otherResponse.body)
+  assert.notEqual(otherResponse.json<RunDetail>().run.id, firstRun.id)
+  assert.equal((await start(first.id)).json<RunDetail>().run.id, firstRun.id)
 })

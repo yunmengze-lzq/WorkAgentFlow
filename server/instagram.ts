@@ -112,7 +112,10 @@ const draftPost = z.object({ day: z.number().int().min(1).max(7), title: words, 
 const designs = z.array(z.object({ title: words, designBrief: words }))
 const designStage = z.object({ text: words, designs })
 const cardList = z.array(z.object({ title: z.string().trim().min(2).max(22), body: z.string().trim().min(5).max(95) })).length(4)
-const xhsDesign = z.object({ text: words, cards: cardList })
+const xhsDesign = z.object({ text: words, cards: cardList, visualPlans: z.array(z.object({
+  card: z.number().int().min(0).max(3), anchor: z.string().trim().min(2).max(35),
+  scene: z.string().trim().min(12).max(360), purpose: z.string().trim().min(4).max(140),
+})).max(2).optional() })
 const slots = z.array(z.object({ title: words, time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/), format: words }))
 const replies = z.array(z.object({ comment: words, reply: words }))
 const stages = {

@@ -263,6 +263,7 @@ export function seedXhsMethods(store: Store) {
   ] as const
   const updates: Partial<Record<typeof methods[number][0], { text: string; references: Skill['references'] }>> = {
     research: { text: recentEvidenceMethod, references: [{ name: 'last30days-synthesis.md', text: '取公开原始链接作为证据。发布日期确认后再做时间分组。区分重复转发与独立验证。' }] },
+    design: { text: '用图卡完成信息分工：首图让人认出本篇具体主题；下一页交代最关键的动作；再给读者可识别的例子或前后对比；末页总结可核对的判断。图片应补足文字，例如画出同一对象的正确与错误状态，而非装饰留白。明确每张图对应哪句原文。', references: [] },
     writing: { text: '参考 ig-caption 的首屏分工：若首图已说清收益，正文开头补读者处境和第一步；若正文承担主要信息，开头直接点出读者会遇到的问题。用「什么时候该做哪一步」或「读者常见的具体误区」构思两个开头，择一交稿。把真实搜索词放进自然句子，结尾只保留一个与主题有关的行动。' + copyReview,
       references: [{ name: 'ig-human-中文编辑检查.md', text: '删去「在当今快节奏的时代」「全面提升」「不容错过」等空话。示例：把「高效管理学习」改成「复盘时先圈出同一种错题」，并解释怎么做。示例仅用于说明写法。' }] },
   }
@@ -346,12 +347,12 @@ export function seedWechatMethods(store: Store) {
     const replaces = (skill: Skill) => (skill.version === 1 && skill.instructions === instructions) ||
       !!addition && skill.version === 2 && skill.instructions === prior ||
       slot === 'layout' && (skill.version === 3 && skill.instructions === prior + '\n\n' + addition?.text ||
-        skill.version === 4 && skill.instructions === layoutRules)
+        skill.version === 4 && skill.instructions === layoutRules || skill.version === 5 && skill.instructions === articleRecipes)
     const path = 'skills/' + upstream + '/SKILL.md'
     const origin = slot === 'layout' ? design : { ...source, path }
     const revised: Skill = { id, name, description: slot === 'layout' ? '按文章题材组织小节、清单和重点，交付可在手机阅读的公众号版式。' : description,
-      instructions: slot === 'layout' ? articleRecipes : addition ? prior + '\n\n' + addition.text : prior,
-      version: slot === 'layout' ? 5 : addition ? 3 : 2, kind: 'document', references: addition?.references ?? [],
+      instructions: slot === 'layout' ? '先提取文章类型和读者最需要看懂的段落。教程用编号、短引言和核对清单，深度文章突出证据与判断，随笔保留阅读留白。给至多五条原文短语设置重点。选择能解释一条关键步骤的正文插图，记录所对应的段落和作用。留出封面安全区。先核对结构和原文一致性，再检验手机端图文节奏。工作台根据版式方案组合内联富文本组件。' : addition ? prior + '\n\n' + addition.text : prior,
+      version: slot === 'layout' ? 6 : addition ? 3 : 2, kind: 'document', references: addition?.references ?? [],
       source: `https://github.com/${origin.repository}/blob/${origin.revision}/${origin.path}`,
       revision: origin.revision, ...(slot !== 'layout' && { license: 'MIT' }), upstream: { repository: origin.repository, path: origin.path }, share: true,
       integration: slot === 'layout' ? '工作台自有排版规则，参考 gzh-design-skill（上游 AGPL-3.0-or-later）。由排版编辑在事实核对后使用，工作台负责预览和富文本渲染。' :
@@ -387,7 +388,16 @@ export function seedWechatLayoutAgent(store: Store) {
       store.put<SavedAgent>('agents', layout.id, { id: layout.id, name: layout.name, description: layout.description, config: layout.agent })
     }
     for (const flow of store.list<Workflow>('workflows', -1)) {
-      if (!isWechatOperation(flow.id) || flow.archivedAt || flow.graph.nodes.some(node => node.id === layout.id)) continue
+      if (!isWechatOperation(flow.id) || flow.archivedAt) continue
+      const previousLayout = flow.graph.nodes.find(node => node.id === layout.id)
+      if (previousLayout) {
+        if (previousLayout.agent?.instructions.startsWith('只处理已核对正文的排版。使用输入指定的 layout') &&
+            previousLayout.agent.instructions.endsWith('唯一字段 caption 为排版后的 Markdown 正文。')) {
+          previousLayout.agent = { ...previousLayout.agent, instructions: layout.agent.instructions, maxOutput: layout.agent.maxOutput }
+          store.put('workflows', flow.id, { ...flow, revision: flow.revision + 1, updatedAt: Date.now() })
+        }
+        continue
+      }
       const edges = flow.graph.edges
       const direct = edges.find(edge => edge.from === 'wechat-check' && edge.to === 'wechat-visual' && !edge.branch)
       const check = flow.graph.nodes.find(node => node.id === 'wechat-check' && node.sampleTask === 'wechat-check')

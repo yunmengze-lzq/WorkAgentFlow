@@ -5,12 +5,9 @@ import { join } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 import type { XhsCardImage } from '../shared/xiaohongshu.ts'
 
-const palettes = [
-  { paper: '#e8f0e6', ink: '#133c35', tint: '#bedab5', accent: '#28725c' },
-  { paper: '#fcf0dd', ink: '#4d321c', tint: '#f1d2a4', accent: '#8b4d23' },
-  { paper: '#edf0fb', ink: '#252d53', tint: '#cbd6f5', accent: '#475a97' },
-  { paper: '#f8e9e7', ink: '#552b36', tint: '#eed0cf', accent: '#923d51' },
-]
+const palette = {
+  paper: '#f8f3e8', ink: '#222722', accent: '#a43825', muted: '#535a48', rule: '#d7cfbd', dark: '#24362e',
+}
 
 function escape(value: string) {
   return value.replace(/[\u0000-\u001f]/g, ' ').replace(/[<>&"']/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[char]!)
@@ -30,36 +27,39 @@ function wrap(value: string, width: number) {
   return lines
 }
 
-export async function renderXhsCards(directory: string, cards: { title: string; body: string }[], options?: { topic: string; illustration?: Buffer }): Promise<XhsCardImage[]> {
+export async function renderXhsCards(directory: string, cards: { title: string; body: string }[], options?: { topic: string; artwork?: Record<number, Buffer> }): Promise<XhsCardImage[]> {
   await mkdir(directory, { recursive: true, mode: 0o700 })
   const fonts = ['/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc',
     '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'].filter(existsSync)
   const names = cards.map(() => randomUUID() + '.png')
   try {
     for (const [index, card] of cards.entries()) {
-      const { paper, ink, tint, accent } = palettes[index]
-      const titleLines = wrap(card.title, 10)
-      const bodyY = 430 + (titleLines.length - 1) * 103
-      const bodyLines = wrap(card.body, 19)
-      const artwork = index === 0 && options?.illustration
-      const bodySpacing = artwork ? Math.min(64, (905 - bodyY) / Math.max(1, bodyLines.length - 1)) : 64
+      const { paper, ink, accent, muted, rule, dark } = palette
+      const cover = index === 0
+      const artwork = options?.artwork?.[index]
+      const titleLines = wrap(card.title, cover ? 10 : 13)
+      const bodyLines = wrap(card.body, cover ? 19 : 20)
+      const titleY = cover ? 290 : 258
+      const titleSize = cover ? 81 : 67
+      const titleSpacing = cover ? 101 : 86
+      const imageHeight = cover ? 470 : 330
+      const imageY = titleY + (titleLines.length - 1) * titleSpacing + 52
+      const bodyY = artwork ? imageY + imageHeight + 68 : titleY + titleLines.length * titleSpacing + 45
+      const spacing = Math.min(65, (1228 - bodyY) / Math.max(1, bodyLines.length - 1))
       const fontsFamily = 'Noto Sans CJK SC, Hiragino Sans GB, Heiti SC, Microsoft YaHei, SimHei, sans-serif'
-      const text = (lines: string[], size: number, color: string, y: number, spacing: number, bold = false, x = 86) =>
-        lines.map((line, row) => `<text x="${x}" y="${y + row * spacing}" fill="${color}" font-family="${fontsFamily}" font-size="${size}" font-weight="${bold ? 700 : 400}">${escape(line)}</text>`).join('')
+      const text = (lines: string[], size: number, color: string, y: number, lineHeight: number, bold = false, x = 79) =>
+        lines.map((line, row) => `<text x="${x}" y="${y + row * lineHeight}" fill="${color}" font-family="${fontsFamily}" font-size="${size}" font-weight="${bold ? 700 : 400}">${escape(line)}</text>`).join('')
+      const label = cover ? (options?.topic || '笔记').slice(0, 16) : ['','关键动作','看个例子','最后核对'][index]
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
-        <rect width="1080" height="1350" fill="${paper}"/>
-        <path d="M0 0h1080v17H0z" fill="${accent}"/>
-        <path d="M86 170H994M86 1180H994" stroke="${ink}" stroke-opacity=".3" stroke-width="2"/>
-        ${artwork ?
-          `<image x="86" y="945" width="908" height="195" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,${artwork.toString('base64')}"/>` : `<circle cx="845" cy="992" r="125" fill="${tint}"/>
-        <path d="M754 1030c40-80 104-101 182-75-9 66-75 110-163 82m19 13c29-26 63-46 100-59" fill="none" stroke="${accent}" stroke-width="7" stroke-linecap="round"/>
-        <circle cx="745" cy="1076" r="9" fill="${accent}"/>`}
-        <rect x="86" y="208" width="51" height="10" rx="5" fill="${accent}"/>
-        <path d="M86 1236h${(index + 1) * 46}v6H86z" fill="${accent}"/>
-        ${text([options?.topic || '生活习惯笔记'], 31, ink, 120, 0, true)}${text([`0${index + 1}  /  04`], 29, accent, 120, 0, false, 867)}
-        ${text(titleLines, 79, ink, 339, 103, true)}
-        ${text(bodyLines, Math.min(42, bodySpacing * .76), ink, bodyY, bodySpacing)}
-        ${text([options?.topic ? '内容笔记' : '健康知识 · 日常行动'], 28, ink, 1290, 0)}
+        <rect width="1080" height="1350" fill="${cover ? dark : paper}"/>
+        <rect x="0" y="0" width="1080" height="12" fill="${cover ? '#d9c291' : accent}"/>
+        <path d="M79 161H1001M79 1260H1001" stroke="${cover ? '#899587' : rule}" stroke-width="2"/>
+        ${text([label], 32, cover ? '#f1d9a9' : accent, 123, 0, true)}
+        ${text([String(index + 1).padStart(2, '0') + ' / 04'], 30, cover ? '#ece4d0' : muted, 123, 0, false, 878)}
+        ${text(titleLines, titleSize, cover ? '#fff7e6' : ink, titleY, titleSpacing, true)}
+        ${artwork ? `<image x="79" y="${imageY}" width="922" height="${imageHeight}" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,${artwork.toString('base64')}"/>` : ''}
+        ${text(bodyLines, Math.min(43, spacing * .78), cover ? '#fff2d8' : ink, bodyY, spacing)}
+        ${!cover && !artwork ? `<rect x="79" y="${bodyY - 36}" width="4" height="36" fill="${accent}" transform="translate(-18 0)"/>` : ''}
       </svg>`
       const defaultFontFamily = fonts[0]?.includes('noto') ? 'Noto Sans CJK SC' : process.platform === 'win32' ? 'Microsoft YaHei' : 'Hiragino Sans GB'
       const image = new Resvg(svg, { font: { fontFiles: fonts, loadSystemFonts: !fonts.length, defaultFontFamily } }).render()

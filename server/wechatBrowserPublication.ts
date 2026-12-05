@@ -4,7 +4,7 @@ import { AppError } from './validation.ts'
 import { wechatArticleLink, type WechatDraftReceipt } from '../shared/platformAccounts.ts'
 import { wechatBlocks, wechatListItems, wechatPlainText } from '../shared/wechatEditorial.ts'
 
-type Article = { runId?: string; title: string; digest: string; caption: string; html: string; cover: Buffer; coverName?: string; inline?: Buffer; account?: string }
+type Article = { runId?: string; title: string; digest: string; caption: string; html: string; cover: Buffer; coverName?: string; inline?: Buffer; inlineAnchor?: string; account?: string }
 type Result = { url?: string; pending?: boolean; attention?: 'verify' | 'confirm' | 'editor'; message: string }
 export type WechatClickStage = NonNullable<NonNullable<WechatDraftReceipt['publication']>['browserStep']>
 type Progress = (message: string, step?: WechatClickStage | 'editor' | 'draft-saving') => void
@@ -162,7 +162,7 @@ export async function submitSavedWechatArticle(home: Page, article: Article, pro
 }
 
 async function writeAndSubmit(context: BrowserContext, article: Article, progress: Progress, home?: Page, saveFirst = false): Promise<Result> {
-  const key = createHash('sha256').update(JSON.stringify([article.coverName, article.title, article.digest, article.html]))
+  const key = createHash('sha256').update(JSON.stringify([article.coverName, article.title, article.digest, article.html, article.inlineAnchor]))
     .update(article.cover).update(article.inline ?? '').digest('hex')
   const project = editors.get(context) ?? new Map<string, EditorState>()
   editors.set(context, project)
@@ -226,8 +226,27 @@ async function writeAndSubmit(context: BrowserContext, article: Article, progres
   const inlineImage = editor.locator('img[src*="qpic.cn"], img[data-src*="qpic.cn"]')
   if (article.inline && !(state.inline && await inlineImage.count() === 1)) {
     progress('正在通过公众号编辑器上传正文配图。')
-    await editor.press('ControlOrMeta+Home')
-    await editor.press('End')
+    if (article.inlineAnchor) {
+      const placed = await editor.evaluate((root, anchor) => {
+        const expectedAnchor = anchor.replace(/\s+/g, '')
+        const matches = [...root.querySelectorAll('p, ol, ul, blockquote, div')]
+          .filter(block => (block.textContent ?? '').replace(/\s+/g, '') === expectedAnchor)
+        const target = matches.filter(block => !matches.some(other => block !== other && block.contains(other)))
+        if (target.length !== 1) return false
+        if (root instanceof HTMLElement) root.focus()
+        const range = root.ownerDocument.createRange()
+        range.selectNodeContents(target[0])
+        range.collapse(false)
+        const selection = root.ownerDocument.getSelection()
+        selection?.removeAllRanges()
+        selection?.addRange(range)
+        return !!selection
+      }, article.inlineAnchor)
+      if (!placed) throw new AppError('未能定位已审核的正文插图段落，已保留编辑器。', 422)
+    } else {
+      await editor.press('ControlOrMeta+Home')
+      await editor.press('End')
+    }
     const imageButton = await action(visibleText(page, /^(图片|插入图片)$/), '未找到正文图片上传入口，编辑器已保留。')
     await imageButton.click({ timeout: 8_000 })
     const upload = page.locator('.js_img_dropdown_menu input[type="file"]')

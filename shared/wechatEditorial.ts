@@ -23,6 +23,25 @@ export const wechatListItems = (text: string) => text.split(/\r?\n/)
   .map(line => line.replace(/^\s*(?:-|\d+[.)、])\s+/, '').trim()).filter(Boolean)
 export const wechatEmphasisParts = (text: string) => text.split(/\*\*([^*\r\n]+)\*\*/)
 export const wechatPlainText = (text: string) => wechatEmphasisParts(text).join('')
+export type WechatLayoutPlan = {
+  lead?: number
+  emphasis?: { block: number; phrase: string }[]
+  cover?: { scene: string; purpose: string }
+  inline?: { block: number; scene: string; purpose: string }
+}
+
+export function wechatReadingBlocks(caption: string, plan?: WechatLayoutPlan) {
+  return wechatBlocks(caption).map((block, index) => {
+    if (block.kind !== 'paragraph' && block.kind !== 'quote') return block
+    const highlights = plan?.emphasis?.filter(item => item.block === index) ?? []
+    let text = block.text
+    for (const { phrase } of highlights) {
+      if (!text.includes('**') && phrase && text.includes(phrase)) text = text.replace(phrase, () => `**${phrase}**`)
+    }
+    return { ...block, kind: plan?.lead === index && index === 0 ? 'quote' : block.kind, text }
+  })
+}
+
 export const wechatOfficial = {
   url: 'https://shanghai.chinatax.gov.cn/xxgk/rsxx/202610/t481763.html',
   title: '中央机关及其直属机构2027年度考试录用公务员公告',

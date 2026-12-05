@@ -1,6 +1,8 @@
 import { Activity, ArrowRight, BookOpen, ChevronRight, CircleAlert, Clock3, FileText, GitBranch, ListTree, Play, Save, Settings2, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
-import { attemptOf, formatSpan, kinds, modelDefaults, providers, type AgentConfig, type NodeState, type Run, type RunEvent, type Skill, type Step, type Workspace } from '../shared/workbench.ts'
+import { useEffect, useState } from 'react'
+import { attemptOf, formatSpan, kinds, providers, type AgentConfig, type NodeState, type Run, type RunEvent, type Skill, type Step, type Workspace } from '../shared/workbench.ts'
+import { agentMakesImage, modelSlot } from '../shared/modelCatalog.ts'
+import { ModelPicker } from './ModelPicker.tsx'
 import { avatarIcon, Badge, Empty, Glyph } from './visual.tsx'
 
 export type InspectorTab = 'config' | 'run'
@@ -43,7 +45,7 @@ export function Inspector({ run, onSkill, step, state, tab, onTab, onClose, onCh
         <fieldset disabled={!editable}>
           <label>节点名称<input value={step.name} onChange={event => onChange({ ...step, name: event.target.value })}/></label>
           <label>描述<input value={step.description} onChange={event => onChange({ ...step, description: event.target.value })}/></label>
-          {step.agent && <AgentForm agent={step.agent} skills={skills} connections={connections} onConnections={onConnections} onImportSkill={() => onImportSkill(step.id)} onChange={agent => onChange({ ...step, agent })}/>}
+          {step.agent && <AgentForm agent={step.agent} skills={skills} connections={connections} onConnections={onConnections} onImportSkill={() => onImportSkill(step.id)} visualRoute={step.sampleTask === 'wechat-visual'} onChange={agent => onChange({ ...step, agent })}/>}
           {step.rule && <><label>输入字段<input value={step.rule.field} onChange={event => onChange({ ...step, rule: { ...step.rule!, field: event.target.value } })}/></label>
             <label>关键词<textarea value={step.rule.keywords.join(',')} onChange={event => onChange({ ...step, rule: { ...step.rule!, keywords: event.target.value.split(/[,，]/) } })} rows={3}/></label>
             <label>命中时使用的模板<textarea value={step.rule.template} onChange={event => onChange({ ...step, rule: { ...step.rule!, template: event.target.value } })} rows={4}/></label></>}
@@ -59,10 +61,8 @@ export function Inspector({ run, onSkill, step, state, tab, onTab, onClose, onCh
   </aside>
 }
 
-export function AgentForm({ agent, skills, connections, onConnections, onImportSkill, onChange, showAvatar = true }: { agent: AgentConfig; skills: Skill[]; connections: Workspace['connections']; onConnections?: () => void; onImportSkill?: () => void; onChange: (value: AgentConfig) => void; showAvatar?: boolean }) {
-  const modelOptions = useId()
-  const image = agent.format === 'image' || agent.tools.includes('image')
-  const suggested = image && agent.provider === 'openai' ? modelDefaults.openaiImage : modelDefaults[agent.provider]
+export function AgentForm({ agent, skills, connections, onConnections, onImportSkill, onChange, showAvatar = true, visualRoute = false }: { visualRoute?: boolean; agent: AgentConfig; skills: Skill[]; connections: Workspace['connections']; onConnections?: () => void; onImportSkill?: () => void; onChange: (value: AgentConfig) => void; showAvatar?: boolean }) {
+  const image = agentMakesImage(agent)
   function change<K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) { onChange({ ...agent, [key]: value }) }
   return <>
     <div className="form-row"><label>职责<input value={agent.role} onChange={event => change('role', event.target.value)}/></label>
@@ -70,6 +70,7 @@ export function AgentForm({ agent, skills, connections, onConnections, onImportS
         {Object.keys(avatarIcon).map((key, index) => <option key={key} value={key}>{['通用', '客服', '研究', '写作', '图像', '排版'][index]}</option>)}
       </select></label>}</div>
     <label>系统指令<textarea rows={5} value={agent.instructions} onChange={event => change('instructions', event.target.value)}/></label>
+    {visualRoute ? <p className="muted">生图供应商和模型在公众号项目的「封面与配图」选择。此处控制视觉指令和 Skill。</p> : <>
     <div className="form-row"><label>模型供应商<select value={agent.provider} onChange={event => onChange({ ...agent, provider: event.target.value as AgentConfig['provider'], model: '' })}>{(Object.keys(providers) as AgentConfig['provider'][]).filter(provider =>
         provider === agent.provider || (image ? provider !== 'deepseek' : provider !== 'seedream')).map(provider =>
         <option key={provider} value={provider}>{providers[provider]} · {connections[provider] ? '已配置' : '未配置'}</option>)}</select></label>
@@ -78,11 +79,12 @@ export function AgentForm({ agent, skills, connections, onConnections, onImportS
         const provider = format === 'image' && agent.provider === 'deepseek' ? 'seedream' : format !== 'image' && agent.provider === 'seedream' ? 'deepseek' : agent.provider
         onChange({ ...agent, format, provider, model: provider !== agent.provider || format === 'image' || agent.format === 'image' ? '' : agent.model, tools: format === 'image' ? [...new Set([...agent.tools, 'image' as const])] : agent.tools.filter(tool => tool !== 'image') })
       }}><option value="text">文本</option><option value="json">结构化数据</option><option value="image">图片</option></select></label></div>
-    <div className="form-row"><label>模型 ID<input list={modelOptions} value={agent.model} placeholder={suggested} onChange={event => change('model', event.target.value)}/><datalist id={modelOptions}><option value={suggested}/></datalist></label>
-      <label>输出 token 上限<input type="number" min={1} max={32000} value={agent.maxOutput} onChange={event => change('maxOutput', Number(event.target.value))}/></label></div>
+    <div className="form-row"><ModelPicker key={modelSlot(agent.provider, image)} slot={modelSlot(agent.provider, image)} value={agent.model} onChange={value => change('model', value)} inherit/>
+      {!image && <label>输出 token 上限<input type="number" min={1} max={32000} value={agent.maxOutput} onChange={event => change('maxOutput', Number(event.target.value))}/></label>}</div>
     <div className="agent-connection-note"><p className="muted">{connections[agent.provider] ? '使用工作台的共享接入。' : `请先在右上角「设置 → 模型接入」配置 ${providers[agent.provider]}，再运行真实模型。`}</p>
       {onConnections && <button type="button" className="button button--small" onClick={onConnections}>管理模型接入</button>}</div>
-    <div className="config-group"><h3><Settings2 size={15}/>可用工具</h3><p className="muted">工具负责读取资料、检索或生成图片。文档 Skill 提供使用方法。</p>{(['materials', 'web', 'image'] as const).map((tool, index) => <label className="check-row" key={tool}><input type="checkbox" checked={agent.tools.includes(tool)} onChange={event => change('tools', event.target.checked ? [...agent.tools, tool] : agent.tools.filter(value => value !== tool))}/>{['资料读取', '公开网页检索', '图片生成'][index]}</label>)}</div>
+    </>}
+    {!visualRoute && <div className="config-group"><h3><Settings2 size={15}/>可用工具</h3><p className="muted">工具负责读取资料、检索或生成图片。文档 Skill 提供使用方法。</p>{(['materials', 'web'] as const).map((tool, index) => <label className="check-row" key={tool}><input type="checkbox" checked={agent.tools.includes(tool)} onChange={event => change('tools', event.target.checked ? [...agent.tools, tool] : agent.tools.filter(value => value !== tool))}/>{['资料读取', '公开网页检索（可选）'][index]}</label>)}</div>}
     <div className="config-group"><h3><GitBranch size={15}/>输入映射</h3>
       {agent.inputs.map((input, index) => {
         const edit = (value: Partial<typeof input>) => change('inputs', agent.inputs.map((item, position) => index === position ? { ...item, ...value } : item))

@@ -265,7 +265,7 @@ export const modelDefaults = {
 
 export function agentDefaults(): AgentConfig {
   return {
-    avatar: 'spark', role: '', instructions: '', provider: 'deepseek', model: 'deepseek-flash',
+    avatar: 'spark', role: '', instructions: '', provider: 'deepseek', model: '',
     maxOutput: 1200, format: 'text', tools: [], skills: [], materials: [], inputs: [],
   }
 }

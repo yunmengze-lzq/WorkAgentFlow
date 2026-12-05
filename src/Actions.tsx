@@ -1,12 +1,14 @@
 import { ArrowDownToLine, ArrowRight, BookOpen, Check, Clock3, GitBranch, KeyRound, Play, Sparkles, Upload } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { modelSlot, modelIdPattern, type ModelSlot } from '../shared/modelCatalog.ts'
+import { ModelPicker } from './ModelPicker.tsx'
 import { researchPlatforms, type ResearchAsset } from '../shared/research.ts'
 import { canSchedulePublish } from '../shared/social.ts'
 import { InstagramIntake } from './InstagramIntake.tsx'
 import { SkillAnalysis } from './SkillAnalysis.tsx'
 import { SkillAssessment } from './SkillWorkbench.tsx'
 import { skillSources } from '../shared/skillSources.ts'
-import { providers, type Data, type Graph, type Link, type Mode, type Provider, type Run, type SavedAgent, type Schedule, type ScheduleEntry, type Skill, type Step, type Workflow, type Workspace } from '../shared/workbench.ts'
+import { attemptOf, providers, type Data, type Graph, type Link, type Mode, type Provider, type Run, type SavedAgent, type Schedule, type ScheduleEntry, type Skill, type Step, type Workflow, type Workspace } from '../shared/workbench.ts'
 import { api } from './api.ts'
 import { readRecords } from './runInput.ts'
 import { DataView, Empty } from './visual.tsx'
@@ -26,7 +28,14 @@ export function RunForm({ workflow, step, historical, published, instagramConnec
     { niche: pilotNiche, evidenceSource: 'auto', targetPlatform: 'xiaohongshu', pilot: true, postsPerDay: 1 } : initialAsset ?
     { niche: initialAsset.niche, evidenceSource: 'asset', researchAssetId: initialAsset.id, postsPerDay: 1 } :
     workflow.template === 'instagram' && !step ? { niche: '', evidenceSource: 'auto', postsPerDay: 1 } : {}, null, 2))
-  const [reuse, setReuse] = useState(false)
+  const [reuse, setReuse] = useState(Boolean(historical && step))
+  const image = step?.sampleTask === 'wechat-visual' || step?.agent?.format === 'image' || step?.agent?.tools.includes('image')
+  const debugFields = step?.agent?.inputs.length ? step.agent.inputs :
+    step?.sampleTask?.startsWith('wechat-') && !['wechat-outline', 'wechat-research'].includes(step.sampleTask) ? [
+      { name: 'title', required: true }, { name: 'digest', required: true }, { name: 'caption', required: true },
+    ] : [{ name: image ? 'prompt' : step?.sampleTask?.startsWith('wechat-') ? 'topic' : 'text', required: true }]
+  const complexFields = !!step?.sampleTask?.startsWith('ig-')
+  const [advanced, setAdvanced] = useState(complexFields && !historical)
   let fields: Data = {}
   try { fields = parseData(input) } catch { /* full editor reports errors at submission */ }
   const setField = (key: string, value: string) => setInput(JSON.stringify({ ...fields, [key]: value }, null, 2))
@@ -52,7 +61,22 @@ export function RunForm({ workflow, step, historical, published, instagramConnec
   }
   return <Dialog title={step ? `单步试跑 · ${step.name}` : published ? '运行已发布版本' : pilot ? '小红书 · 一篇笔记试发' : workflow.template === 'instagram' ? '开始内容运营' : '运行固定工作流'} detail={step ? '只运行选中的节点，可填写输入或复用历史输入。' : pilot ? '先验证一篇能不能直接用。通过后得到可复制的审核稿，发布在小红书完成。' : workflow.template === 'instagram' ? '填写主题和目标平台，团队会采集证据、分析并准备待审内容。' : '设置任务输入后，执行已配置的步骤。'} onClose={onClose}>
     <form className="stack form-stack" onSubmit={submit}>
-      {historical && step && <label className="check-row"><input type="checkbox" checked={reuse} onChange={event => setReuse(event.target.checked)}/>复用当前运行的节点输入</label>}
+      {step && <>
+        {historical && <label className="check-row"><input type="checkbox" checked={reuse} onChange={event => {
+          setReuse(event.target.checked)
+          if (!event.target.checked) setInput(JSON.stringify(attemptOf(historical.nodes[step.id])?.input ?? {}, null, 2))
+        }}/>复用当前运行的节点输入</label>}
+        {!reuse && <>
+          {!advanced && debugFields.map(({ name, required }) => <label key={name}>
+            {name === 'prompt' ? '想生成什么画面' : name === 'text' ? '给 Agent 的输入' : ({ title: '标题', digest: '摘要', caption: '正文', topic: '主题' } as Record<string, string>)[name] ?? name}
+            <textarea required={required} value={typeof fields[name] === 'string' ? fields[name] : ''} rows={name === 'caption' ? 6 : 3} onChange={event => setField(name, event.target.value)}/>
+          </label>)}
+          <label className="check-row"><input type="checkbox" checked={advanced} onChange={event => setAdvanced(event.target.checked)}/>编辑结构化输入（JSON）</label>
+          {advanced && <label>节点的实际输入<textarea className="json-input" rows={8} value={input} onChange={event => setInput(event.target.value)}/></label>}
+        </>}
+        {step.agent && <p className="muted">{step.sampleTask === 'wechat-visual' ? '使用此运行或工作台的生图设置' : providers[step.agent.provider] + ' · ' + (step.agent.model || '工作台默认模型')}
+          {step.agent.skills.length ? ' · ' + step.agent.skills.length + ' 个 Skill' : ''}</p>}
+      </>}
       {reply && <>
         <label>需要回复的消息<textarea required rows={3} maxLength={800} value={String(fields.message ?? '')} onChange={event => setField('message', event.target.value)}/></label>
         <label>可用于回答的事实（选填）<textarea rows={2} maxLength={800} value={String(fields.context ?? '')} onChange={event => setField('context', event.target.value)}/></label>
@@ -64,17 +88,17 @@ export function RunForm({ workflow, step, historical, published, instagramConnec
         <p className="muted">会搜索公开笔记寻找依据，按你能提供的真实素材拟稿。</p>
       </div>}
       {workflow.template === 'instagram' && !step && !pilot && <InstagramIntake value={fields} initialAsset={initialAsset} instagramConnected={instagramConnected} downloadJson={downloadJson} onError={setError} onChange={value => setInput(JSON.stringify(value, null, 2))}/>}
-      {workflow.template === 'support' && <label>消息内容<textarea rows={3} value={typeof fields.message === 'string' ? fields.message : ''} onChange={event => setField('message', event.target.value)} disabled={reuse}/></label>}
-      {workflow.template === 'content' && <><label>主题<input value={typeof fields.topic === 'string' ? fields.topic : ''} onChange={event => setField('topic', event.target.value)} disabled={reuse}/></label>
+      {!step && workflow.template === 'support' && <label>消息内容<textarea rows={3} value={typeof fields.message === 'string' ? fields.message : ''} onChange={event => setField('message', event.target.value)} disabled={reuse}/></label>}
+      {!step && workflow.template === 'content' && <><label>主题<input value={typeof fields.topic === 'string' ? fields.topic : ''} onChange={event => setField('topic', event.target.value)} disabled={reuse}/></label>
         <label>导入近期消息<input type="file" accept=".csv,.json,text/csv,application/json" disabled={reuse} onChange={event => {
           const file = event.target.files?.[0]
           if (file) { setError(''); void readRecords(file, String(fields.topic ?? '')).then(result => setInput(JSON.stringify(result, null, 2))).catch(cause => setError(cause.message)) }
         }}/></label>
         <small>JSON 可用记录数组。CSV 至少包含 date/日期列和 text/内容列。当前载入 {Array.isArray(fields.records) ? fields.records.length : 0} 条。</small></>}
-      {pilot || reply ? null : workflow.template ? <details className="data-details"><summary>查看和编辑 JSON 输入</summary><label>运行输入<textarea className="json-input" rows={7} value={input} onChange={event => setInput(event.target.value)} disabled={reuse}/></label></details>
+      {step || pilot || reply ? null : workflow.template ? <details className="data-details"><summary>查看和编辑 JSON 输入</summary><label>运行输入<textarea className="json-input" rows={7} value={input} onChange={event => setInput(event.target.value)} disabled={reuse}/></label></details>
         : <label>运行输入<textarea className="json-input" rows={8} value={input} onChange={event => setInput(event.target.value)} disabled={reuse}/></label>}
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="dialog-actions"><button type="button" className="button" onClick={onClose}>取消</button><button type="submit" className="button button--primary" disabled={busy}><Play size={15}/>{busy ? '启动中…' : '开始运行'}</button></div>
+      <div className="dialog-actions"><button type="button" className="button" onClick={onClose}>取消</button><button type="submit" className="button button--primary" disabled={busy}><Play size={15}/>{busy ? '启动中…' : step ? '运行此节点' : '开始运行'}</button></div>
     </form>
   </Dialog>
 }
@@ -208,6 +232,7 @@ export function Schedules({ workflow, onClose, onPublish }: { workflow: Workflow
 
 type ConnectionSettings = {
   editable: boolean
+  models: Record<ModelSlot, string>
   sources: Record<Provider, 'environment' | 'workspace' | 'missing'>
 }
 
@@ -216,6 +241,7 @@ export function Connections({ values, onSaved }: {
 }) {
   const [settings, setSettings] = useState<ConnectionSettings>()
   const [editing, setEditing] = useState<Provider>()
+  const [modelChanges, setModelChanges] = useState<Partial<Record<ModelSlot, string>>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -238,15 +264,31 @@ export function Connections({ values, onSaved }: {
     } catch (cause) { setError(cause instanceof Error ? cause.message : '无法保存密钥。') }
     finally { setBusy(false) }
   }
+  async function saveModel(slot: ModelSlot, model: string) {
+    setBusy(true); setError(''); setNotice('')
+    try {
+      setSettings(await api<ConnectionSettings>(`/model-presets/${slot}`, 'PUT', { model }))
+      setNotice(`默认模型已设为 ${model}。选择跟随默认的节点会在下次运行使用它。`)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '无法保存模型。') }
+    finally { setBusy(false) }
+  }
   const details = { openai: '文本、公开检索和生图', deepseek: '文本和结构化输出', seedream: '图片生成（火山方舟）' }
-  return <><p className="muted">每个供应商配置一次。各 Agent 在自己的设置里选择模型。</p>
-    <div className="connections-list">{(Object.keys(providers) as Provider[]).map(provider => {
+  return <><p className="muted">保存供应商密钥后，可选择工作台默认模型。每个 Agent 也能指定自己的模型。</p>
+    <div className="connections-list">{(Object.keys(providers) as Provider[]).sort((a, b) => Number(values[b]) - Number(values[a])).map(provider => {
       const source = settings?.sources[provider]
       const configured = source ? source !== 'missing' : values[provider]
       return <section className="connection-card" key={provider} aria-label={providers[provider]}>
         <div className="connection-card-head"><KeyRound size={17} aria-hidden="true"/><div><h3>{providers[provider]}</h3><p>{details[provider]}</p></div>
           <span className={configured ? 'success-text' : 'muted'}>{configured ? <><Check size={14}/>已配置</> : '未配置'}</span>
         </div>
+        {settings?.editable && (provider === 'openai' ? [false, true] : [provider === 'seedream']).map(image => {
+          const slot = modelSlot(provider, image)
+          const model = modelChanges[slot] ?? settings.models[slot]
+          return <div className="connection-form connection-preset" key={slot}>
+            <ModelPicker label={image ? '默认生图模型' : '默认文本模型'} slot={slot} value={model} onChange={value => setModelChanges(current => ({ ...current, [slot]: value }))}/>
+            <button type="button" className="button button--small" disabled={busy || model === settings.models[slot] || !modelIdPattern.test(model)} onClick={() => void saveModel(slot, model)}>保存模型</button>
+          </div>
+        })}
         {source === 'environment' && <p className="muted">由服务端环境变量配置。</p>}
         {settings?.editable && source !== 'environment' && (editing === provider ?
           <form className="connection-form" onSubmit={event => void save(event, provider)}>

@@ -63,7 +63,14 @@ export function xhsRuntimeWorkflow(store: Store, workflow: Workflow, id = xhsOpe
     const selected = skillId ? store.get<Skill>('skills', skillId) : undefined
     if (skillId && (!selected || selected.kind === 'guide')) throw new AppError('运营手册有一个 Skill 已不可用，请更换后重试。', 422)
     const style = step.id === 'ig-writer' ? playbook.content : step.id === 'ig-design' ? playbook.visual : step.id === 'xhs-draft' ? (replyStyles[replyStyle].prompt || playbook.reply) : undefined
-    return { ...step, agent: { ...step.agent, ...(selected ? { skills: [...step.agent.skills.filter(skill => skill.id !== selected.id), selected] } : {}),
+    const visualMethods = step.id === 'ig-design' ? ['image-prompt-method', 'image-edit-method'].flatMap(id =>
+      step.agent?.skills.find(skill => skill.id === id) ?? store.get<Skill>('skills', id) ?? []) : []
+    const methods = [
+      ...(selected ? [selected] : []),
+      ...step.agent.skills.filter(skill => skill.id !== selected?.id),
+      ...visualMethods.filter(skill => !step.agent?.skills.some(bound => bound.id === skill.id)),
+    ]
+    return { ...step, agent: { ...step.agent, skills: methods,
       instructions: style ? `${step.agent.instructions}\n\n账号风格 v${playbook.revision}：${style}\n健康科普遵循权威资料。避免减重承诺、热量处方、药物方案、个人诊断和虚构个人经历。` : step.agent.instructions } }
   }) }
   return { flow: { ...workflow, graph }, playbookRevision: playbook.revision }
