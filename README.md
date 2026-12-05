@@ -6,7 +6,7 @@
 
 ### Windows 安装包
 
-从 [GitHub Releases](https://github.com/yunmengze-lzq/WorkAgentFlow/releases) 下载 `WorkAgentFlow-Setup-*-x64.exe`，适用于 64 位 Windows 10/11。安装后双击桌面「多 Agent 工作台」，工作台会在默认浏览器打开。保持启动窗口开启，后台任务才会继续执行。
+从 [GitHub Releases](https://github.com/yunmengze-lzq/WorkAgentFlow/releases) 下载 `WorkAgentFlow-Setup-*-x64.exe`，建议在 Windows 11 x64 上试用。Windows 10 的网页自动化兼容性待验证。安装后双击桌面「多 Agent 工作台」，工作台会在默认浏览器打开。保持启动窗口开启，后台任务才会继续执行。
 
 首次启动即可查看内置工作流、Agent 与 Skill。到「设置 → 模型接入」配置自己的模型，再到「平台接入」连接自己的账号。数据存放在 `%LOCALAPPDATA%\AgentWorkbench\data`，卸载会保留该目录。
 
