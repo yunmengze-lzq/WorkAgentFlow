@@ -5,34 +5,54 @@ import { join } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 import { z } from 'zod'
 import { wechatBlocks, wechatEmphasisParts, wechatLayout, wechatLayouts, wechatListItems, wechatPlainText, wechatReadingBlocks } from '../shared/wechatEditorial.ts'
+import { diagramSchema } from './editorialVisuals.ts'
+import { gzhRichText } from './gzhLayout.ts'
 import { AppError } from './validation.ts'
 
-const visualBrief = z.object({ scene: z.string().trim().min(12).max(360), purpose: z.string().trim().min(4).max(140) })
+const visualBrief = z.object({ scene: z.string().trim().min(12).max(360), purpose: z.string().trim().min(4).max(140), anchor: z.string().trim().min(3).max(40).optional() })
 const layoutPlan = z.object({
+  edition: z.literal('gzh-components').optional(),
   lead: z.literal(0).optional(),
-  emphasis: z.array(z.object({ block: z.number().int().nonnegative(), phrase: z.string().trim().min(2).max(26) })).max(5).optional(),
+  emphasis: z.array(z.object({ block: z.number().int().nonnegative(), phrase: z.string().trim().min(2).max(26) })).max(18).optional(),
+  accents: z.array(z.object({ block: z.number().int().nonnegative(), kind: z.enum(['takeaway', 'warning']) })).max(2).optional(),
+  citations: z.array(z.object({ block: z.number().int().nonnegative(), source: z.number().int().positive(),
+    phrase: z.string().trim().min(3).max(42) })).max(8).optional(),
+  navigation: z.boolean().optional(),
   cover: visualBrief.optional(),
-  inline: visualBrief.extend({ block: z.number().int().nonnegative() }).optional(),
+  inline: visualBrief.extend({ block: z.number().int().nonnegative(), diagram: diagramSchema.optional() }).optional(),
 })
 
-export function checkedWechatLayout(caption: string, candidate: unknown) {
+export function checkedWechatLayout(caption: string, candidate: unknown, sources: number[] = [], title = '') {
   if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return undefined
   const fields = candidate as Record<string, unknown>
   const blocks = wechatBlocks(caption)
   const lead = layoutPlan.shape.lead.safeParse(fields.lead).data
   const emphasis = Array.isArray(fields.emphasis) ? fields.emphasis.flatMap(item =>
-    layoutPlan.shape.emphasis.unwrap().element.safeParse(item).data ?? []).slice(0, 5) : undefined
-  const inline = layoutPlan.shape.inline.safeParse(fields.inline).data
+    layoutPlan.shape.emphasis.unwrap().element.safeParse(item).data ?? []).slice(0, 18) : undefined
+  const rawInline = fields.inline && typeof fields.inline === 'object' ? fields.inline as Record<string, unknown> : undefined
+  const inline = layoutPlan.shape.inline.safeParse(rawInline && { ...rawInline, diagram: diagramSchema.safeParse(rawInline.diagram).data }).data
   const cover = layoutPlan.shape.cover.safeParse(fields.cover).data
   const leadBlock = lead === 0 && ['paragraph', 'quote'].includes(blocks[0]?.kind) && blocks[0].text.length <= 155
   const marked = emphasis?.filter(({ block, phrase }) =>
     ['paragraph', 'quote'].includes(blocks[block]?.kind) && wechatPlainText(blocks[block].text).includes(phrase) && !phrase.includes('*'))
     .filter((item, index, entries) => entries.findIndex(other => other.block === item.block) === index)
+  const exact = (block: number, phrase: string) => !!blocks[block] && wechatPlainText(blocks[block].text).includes(phrase)
+  const accents = layoutPlan.shape.accents.safeParse(fields.accents).data?.filter(({ block }, index, items) =>
+    block > 0 && ['paragraph', 'quote'].includes(blocks[block]?.kind) && blocks[block].text.length <= 100 &&
+    items.findIndex(item => item.block === block) === index)
+  const citations = layoutPlan.shape.citations.safeParse(fields.citations).data?.filter(({ block, phrase, source }, index, items) =>
+    ['paragraph', 'quote', 'list'].includes(blocks[block]?.kind) && exact(block, phrase) && sources.includes(source) &&
+    items.findIndex(item => item.source === source) === index)
   return {
+    ...(fields.edition === 'gzh-components' && { edition: 'gzh-components' as const }),
     ...(leadBlock && { lead }),
     ...(marked?.length && { emphasis: marked }),
-    ...(cover && { cover }),
-    ...(inline && inline.block > 0 && ['paragraph', 'list'].includes(blocks[inline.block]?.kind) && { inline }),
+    ...(accents?.length && { accents }),
+    ...(citations?.length && { citations }),
+    ...(typeof fields.navigation === 'boolean' && { navigation: fields.navigation }),
+    ...(cover && (!cover.anchor || wechatPlainText(caption).includes(cover.anchor) || title.includes(cover.anchor)) && { cover }),
+    ...(inline && inline.block > 0 && ['paragraph', 'list'].includes(blocks[inline.block]?.kind) &&
+      (!inline.anchor || exact(inline.block, inline.anchor)) && { inline }),
   }
 }
 
@@ -58,7 +78,7 @@ export function checkedWechatArticle(value: unknown) {
   if (/[�]/u.test([article.data.title, article.data.digest, article.data.caption, ...(article.data.titles ?? [])].join(''))) {
     throw new AppError('文章有无法识别的字符，请改写相应内容。', 422)
   }
-  return { ...article.data, ...(article.data.layoutPlan && { layoutPlan: checkedWechatLayout(article.data.caption, article.data.layoutPlan) }) }
+  return { ...article.data, ...(article.data.layoutPlan && { layoutPlan: checkedWechatLayout(article.data.caption, article.data.layoutPlan, article.data.sources, article.data.title) }) }
 }
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -69,6 +89,13 @@ export function wechatBody(caption: string, article?: Article, insertedImage?: s
     const text = caption.split(/\n\s*\n/).filter(Boolean).map(value => '<p>' + escape(value.trim()).replace(/\r?\n/g, '<br>') + '</p>').join('')
     if (Buffer.byteLength(text) > 20_000) throw new AppError('公众号文章排版后正文过长。', 422)
     return text
+  }
+  if (article.layoutPlan?.edition === 'gzh-components') {
+    const html = gzhRichText(caption, article, insertedImage, sources)
+    if (Buffer.byteLength(html.replace(/data:image\/png;base64,[A-Za-z\d+/=]+/g, '')) > 20_000) {
+      throw new AppError('公众号文章排版后正文过长，请缩短后重新送审。', 422)
+    }
+    return html
   }
   const layout = wechatLayout(article.layout)
   const { accent, paper, ink } = wechatLayouts[layout]
@@ -99,12 +126,12 @@ export function wechatBody(caption: string, article?: Article, insertedImage?: s
   return body
 }
 
-export async function wechatSizedImage(directory: string, source: string, kind: 'cover' | 'inline') {
+export async function wechatSizedImage(directory: string, source: string, kind: 'cover' | 'inline' | 'portrait') {
   const file = /^\/api\/artifacts\/([a-f\d-]{36}\.(png|jpeg))$/.exec(source)
   if (!file) throw new AppError('公众号图片模型需要返回 PNG 或 JPEG。', 502)
   const bytes = await readFile(join(directory, file[1]))
   const width = kind === 'cover' ? 960 : 640
-  const height = kind === 'cover' ? 420 : 360
+  const height = kind === 'cover' ? 420 : kind === 'portrait' ? 800 : 360
   let image: Buffer
   try {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="white"/><image width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" href="data:image/${file[2]};base64,${bytes.toString('base64')}"/></svg>`

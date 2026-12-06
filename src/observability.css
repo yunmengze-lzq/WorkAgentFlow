@@ -138,6 +138,9 @@ button.token-row:hover { color: var(--brand); }
 .operation-provenance dt { font-weight: 600; }
 .operation-provenance dd { margin: 0; overflow-wrap: anywhere; }
 .operation-provenance dd small { display: block; color: var(--muted); }
+.operation-provenance dd details { margin-top: 6px; }
+.operation-provenance dd details > summary { cursor: pointer; }
+.operation-receipt-text { white-space: pre-wrap; max-height: 16rem; overflow-y: auto; }
 .operation-visual { max-width: 440px; margin: 12px 0; }
 .operation-visual img { width: 100%; max-height: 380px; object-fit: contain; display: block; border-radius: 8px; background: var(--surface); }
 .operation-visual figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }

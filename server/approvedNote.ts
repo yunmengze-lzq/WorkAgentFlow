@@ -14,7 +14,7 @@ const noteSchema = z.array(z.object({
 export function approvedNote(run: Run) {
   const approval = attemptOf(run.nodes['ig-approve'])
   const post = noteSchema.safeParse(approval?.output?.posts)
-  if (!isXhsOperation(run.workflowId) || approval?.status !== 'success' || !post.success || (!run.uploadedArticle && post.data[0].images.length !== 4)) {
+  if (!isXhsOperation(run.workflowId) || approval?.status !== 'success' || !post.success) {
     throw new AppError('请先确认标题、正文和成品图。', 409)
   }
   const [note] = post.data

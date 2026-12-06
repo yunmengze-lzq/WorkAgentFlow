@@ -23,11 +23,18 @@ export const wechatListItems = (text: string) => text.split(/\r?\n/)
   .map(line => line.replace(/^\s*(?:-|\d+[.)、])\s+/, '').trim()).filter(Boolean)
 export const wechatEmphasisParts = (text: string) => text.split(/\*\*([^*\r\n]+)\*\*/)
 export const wechatPlainText = (text: string) => wechatEmphasisParts(text).join('')
+export const wechatThemeNames: Record<WechatLayout, string> = { guide: '摸鱼绿', analysis: '红白色系', column: '留白禅意' }
+export type EditorialDiagram = { kind: 'compare' | 'flow'; labels: string[] }
+
 export type WechatLayoutPlan = {
+  edition?: 'gzh-components'
   lead?: number
   emphasis?: { block: number; phrase: string }[]
-  cover?: { scene: string; purpose: string }
-  inline?: { block: number; scene: string; purpose: string }
+  accents?: { block: number; kind: 'takeaway' | 'warning' }[]
+  citations?: { block: number; source: number; phrase: string }[]
+  navigation?: boolean
+  cover?: { scene: string; purpose: string; anchor?: string }
+  inline?: { block: number; scene: string; purpose: string; anchor?: string; diagram?: EditorialDiagram }
 }
 
 export function wechatReadingBlocks(caption: string, plan?: WechatLayoutPlan) {

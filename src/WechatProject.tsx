@@ -3,7 +3,7 @@ import { Download, ExternalLink, Image, Layers3, Play, Settings2 } from 'lucide-
 import type { Approval, Data, Provider, Run, RunDetail, RunEvent, Skill } from '../shared/workbench.ts'
 import type { PlatformBrowserStatus } from '../shared/platformAccounts.ts'
 import { attemptOf, providers } from '../shared/workbench.ts'
-import { wechatLayout, wechatLayouts, type WechatPreferences, type WechatLayout } from '../shared/wechatEditorial.ts'
+import { wechatLayout, wechatLayouts, wechatThemeNames, type WechatPreferences, type WechatLayout } from '../shared/wechatEditorial.ts'
 import { ModelPicker } from './ModelPicker.tsx'
 import { api } from './api.ts'
 import { WechatDraft } from './WechatDraft.tsx'
@@ -115,7 +115,7 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
         <legend><Layers3 size={16}/>文章版式</legend>
         {Object.entries(wechatLayouts).map(([id, item]) => <label key={id} data-selected={layout === id} data-layout={id}>
           <input type="radio" name="layout" value={id} checked={layout === id} onChange={() => setLayout(wechatLayout(id))}/>
-          <span><strong>{item.label}</strong><small>{layoutDescriptions[wechatLayout(id)]}</small></span>
+          <span><strong>{item.label}</strong><small>{wechatThemeNames[wechatLayout(id)]} · {layoutDescriptions[wechatLayout(id)]}</small></span>
         </label>)}
       </fieldset>
       {data && <details className="data-details">
@@ -133,7 +133,7 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
         </select></label>
         {visual && !connections.seedream && !connections.openai && <button type="button" className="button button--quiet" onClick={onModels}>连接图片模型</button>}
         <label className="wechat-illustration"><input type="checkbox" checked={illustration} onChange={event => setIllustration(event.target.checked)}/>
-          {imageProvider === 'template' ? '插入正文导航图' : '需要时为关键段落制作解释图'}</label>
+          {imageProvider === 'template' ? '插入正文导航图' : '为关键段落制作解释图（流程或对比）'}</label>
         {imageProvider !== 'template' && <label>图片风格<input name="imageDirection" maxLength={90} placeholder="例如 暖色手绘、留白、简洁场景"/></label>}
         {imageProvider !== 'template' && <ModelPicker key={imageProvider} slot={imageProvider === 'seedream' ? 'seedreamImage' : 'openaiImage'}
           value={imageModel} onChange={setImageModel} inherit/>}
@@ -202,7 +202,7 @@ export function WechatArticle({ run, events, onPlatforms, pending, onDecide, pla
     {view === 'publication' && <div className="wechat-pane">
       {run.mode === 'live' && run.status === 'success' ?
         <WechatDraft projectId={run.workflowId} runId={run.id} titles={[title]} publication onNext={setView} onPlatforms={onPlatforms} platformRevision={platformRevision} events={events}
-          handoff={article && (preferBrowser => <WechatManualHandoff projectId={run.workflowId} runId={run.id} article={article} sources={cited} preferBrowser={preferBrowser}/>)}/> :
+          handoff={article && (preferBrowser => <WechatManualHandoff projectId={run.workflowId} runId={run.id} article={article} preferBrowser={preferBrowser}/>)}/> :
         <div className="wechat-blank"><p>{run.mode === 'sample' ? '这条历史记录没有真实平台回执。' : '通过图文审核后，可以从这里确认目标公众号并发布。'}</p>
           {run.mode === 'live' && onPlatforms && <button className="button button--small" onClick={onPlatforms}>配置或检测公众号连接</button>}</div>}
     </div>}
@@ -210,11 +210,10 @@ export function WechatArticle({ run, events, onPlatforms, pending, onDecide, pla
   </OperationRun>
 }
 
-function WechatManualHandoff({ projectId, runId, article, sources, preferBrowser }: { projectId: string; runId: string; article: Data; sources: Data[]; preferBrowser: boolean }) {
+function WechatManualHandoff({ projectId, runId, article, preferBrowser }: { projectId: string; runId: string; article: Data; preferBrowser: boolean }) {
   const [notice, setNotice] = useState('')
   const hasInline = article.illustration === true && (typeof article.inlineArt === 'string' || String(article.caption).split(/\r?\n/).some(line => /^#{2,3}\s+/.test(line)))
-  const sourceList = sources.map(row => `[${row.id}] ${row.title}\n${row.url}`).join('\n\n')
-  const body = String(article.caption ?? '') + (sourceList ? '\n\n资料来源\n\n' + sourceList : '')
+  const body = String(article.caption ?? '')
   const copy = (label: string, value: string) => void navigator.clipboard.writeText(value).then(() => setNotice(label + '已复制'),
     () => setNotice('剪贴板暂不可用，可在「图文稿」选中文字复制。'))
   return <details className="account-route wechat-manual-handoff" open={preferBrowser || undefined}>

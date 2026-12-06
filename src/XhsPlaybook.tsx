@@ -76,7 +76,7 @@ export function XhsLearnStyle({ kind, before, after, projectId }: { kind: 'conte
   </details>
 }
 
-export function XhsImageDeck({ value }: { value: unknown }) {
+export function XhsImageDeck({ value, format }: { value: unknown; format?: unknown }) {
   const [selected, setSelected] = useState(0)
   const images = Array.isArray(value) ? value.filter((image): image is XhsCardImage => !!image && typeof image.title === 'string' &&
     typeof image.body === 'string' && typeof image.url === 'string' && /^\/api\/artifacts\/[a-f\d-]{36}\.(?:png|jpeg)$/.test(image.url)).slice(0, 4) : []
@@ -84,9 +84,9 @@ export function XhsImageDeck({ value }: { value: unknown }) {
   if (!image) return null
   return <figure className="xhs-image-deck">
     <img className="xhs-card-preview" width={1080} height={1350} src={image.url} alt={image.title + '。' + image.body}/>
-    <figcaption><h3>待上传的图卡</h3><p>{image.title}</p>
-      <div className="xhs-image-index" role="group" aria-label="选择预览的图卡">{images.map((item, i) => <button type="button" className="button" key={item.url}
-        aria-pressed={item.url === image.url} onClick={() => setSelected(i)}>{i ? `内页 ${i}` : '封面'}</button>)}</div>
+    <figcaption><h3>{format === 'story' ? '娱乐分镜' : '笔记配图'}</h3><p>{image.title}</p>
+      {images.length > 1 && <div className="xhs-image-index" role="group" aria-label="选择预览的图片">{images.map((item, i) => <button type="button" className="button" key={item.url}
+        aria-pressed={item.url === image.url} onClick={() => setSelected(i)}>{format === 'story' ? `第 ${i + 1} 幕` : i ? `第 ${i + 1} 张` : '首图'}</button>)}</div>}
       <a className="button" href={image.url} download={`小红书图文-${selected + 1}.png`}><Download size={15}/>下载当前图</a>
     </figcaption>
   </figure>

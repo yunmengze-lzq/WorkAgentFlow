@@ -183,7 +183,7 @@ export function ApprovalCard({ approval, onDecision, previewAbove, project, disa
       </div> : editing ? <label><span className="sr-only">修改待审内容</span><textarea rows={plain ? 6 : 10} value={value} onChange={event => setValue(event.target.value)}/></label> :
         pilot ? <><div className="approval-facts"><strong>{String(posts[0]?.title ?? '')}</strong>
           {previewAbove ? <span>通过后保存这一版标题、正文和图卡供发布。</span> : <p className="artifact-text">{String(posts[0]?.caption ?? '')}</p>}</div>
-          {!previewAbove && <XhsImageDeck value={posts[0]?.images}/>}</> :
+          {!previewAbove && <XhsImageDeck value={posts[0]?.images} format={posts[0]?.editorialFormat}/>}</> :
         approval.nodeId === 'xhs-review' ? <p className="artifact-text">{String(approval.output.text ?? '')}</p> : instagram ? <>
           <Payload value={approval.output}/>{posts.some(post => post.generatedVisual) && <details className="data-details"><summary>预览稿件配图</summary>
             {posts.map((post, index) => <GeneratedVisual key={index} value={post.generatedVisual}/>)}</details>}

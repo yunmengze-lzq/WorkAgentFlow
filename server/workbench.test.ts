@@ -190,7 +190,7 @@ test('公众号真实运行入口按 Skill 写稿、核稿及制作两张配图�
       const outcome = instructions.includes('职责：排版编辑') ? {
         emphasis: [{ block: 2, phrase: '基层工作经历' }, { block: 199, phrase: '不存在' }],
         cover: { scene: '一张表格旁边放着年度职位需求记录', purpose: '让读者知道要逐项核对' },
-        inline: { block: 2, scene: '用两张列表对照两个相近而不同的专业名称', purpose: '呈现名称逐字对照的方法' },
+        inline: { block: 2, anchor: '专业归类拿不准', scene: '用两张列表对照两个相近而不同的专业名称', purpose: '呈现名称逐字对照的方法' },
       } :
         instructions.includes('职责：选题编辑') ? { brief: '先从资格开始筛选职位。', angles: ['核对专业', '比较地区'] } :
         instructions.includes('职责：核稿编辑') ? { ...wechatSample, checks: ['核对了前置资格和相关资料。'] } : { ...wechatSample, caption: undefined, paragraphs: wechatSample.caption.split('\n\n') }
@@ -214,28 +214,32 @@ test('公众号真实运行入口按 Skill 写稿、核稿及制作两张配图�
   assert.equal(searches.length, 2)
   assert.equal(writing.length, 4)
   assert.match(writing[1], /标题与长文/)
+  assert.match(writing[1], /First, decide which job/)
+  assert.match(writing[2], /标题与长文/)
+  assert.match(writing[2], /What does NOT get fixed/)
   assert.doesNotMatch(writing[1], /公众号成稿校验/)
   assert.doesNotMatch(writing[2], /公众号成稿校验/)
   assert.match(writing[3], /公众号成稿校验/)
+  assert.match(writing[3], /step-label/)
   assert.equal(run.graph.nodes.find(node => node.id === 'wechat-layout')?.agent?.skills.find(skill => skill.id === 'wechat-method-layout')?.upstream?.repository, 'isjiamu/gzh-design-skill')
   assert.equal(attemptOf(run.nodes['wechat-layout'])?.usage[0].total, 430)
   assert.ok(engine.detail(id).events.some(event => event.nodeId === 'wechat-layout' && event.message.includes('排版前后正文一致')))
   assert.equal(attemptOf(run.nodes['wechat-write'])?.usage[0].total, 430)
   assert.equal(attemptOf(run.nodes['wechat-review'])?.input?.title, wechatSample.title)
   assert.equal(attemptOf(run.nodes['wechat-review'])?.input?.caption, wechatSample.caption)
-  assert.match(prompts[1], /正文原段落/)
-  assert.match(prompts[1], /逐字对照/)
-  assert.doesNotMatch(prompts[0], /正文原段落/)
+  assert.match(prompts[1], /两张列表对照/)
+  assert.doesNotMatch(prompts[1], /向招录机关咨询/)
+  assert.doesNotMatch(prompts[0], /两张列表对照/)
   const article = checkedWechatArticle(attemptOf(run.nodes['wechat-review'])?.input)
   assert.equal(article.layoutPlan?.emphasis?.length, 1)
   const html = wechatBody(article.caption, article, 'https://mmbiz.qpic.cn/example.png')
-  assert.match(html, /<strong[^>]*><span leaf="">基层工作经历<\/span><\/strong>/)
+  assert.match(html, /border-bottom:2px solid #A7F3D0[^>]*><strong><span leaf="">基层工作经历<\/span><\/strong>/)
   assert.ok(html.indexOf('example.png') > html.indexOf('向招录机关咨询'))
-  assert.ok(html.indexOf('example.png') < html.indexOf('再筛我愿意去的'))
+  assert.ok(html.indexOf('example.png') < html.lastIndexOf('再筛我愿意去的'))
 
   const attempt = attemptOf(run.nodes['wechat-visual'])!
   assert.equal(attempt.usage.reduce((sum, usage) => sum + (usage.images ?? 0), 0), 2)
-  assert.ok(prompts.every(prompt => prompt.includes(wechatSample.title) && prompt.includes('编辑手绘')))
+  assert.ok(prompts.every(prompt => prompt.includes('只交付无字插画') && prompt.includes('编辑手绘')))
   assert.ok(prompts.every(prompt => prompt.includes('生图构图与封面') && prompt.includes('配图检查与迭代')))
   assert.equal(engine.detail(id).events.filter(event => event.nodeId === 'wechat-visual' && event.phase === 'skill').length, 2)
   for (const [key, width, height] of [['coverArt', 960, 420], ['inlineArt', 640, 360]] as const) {
@@ -874,9 +878,9 @@ test('全量目录与 Skill 版本优化有独立持久化', async t => {
   assert.equal(catalog.find(item => item.path.startsWith('obs-studio/'))?.name, 'cli-anything-obs_studio')
   const initial = (await service.app.inject('/api/workspace')).json<Workspace>()
   const writing = initial.flows.find(flow => flow.id === wechatOperationId)?.graph.nodes.find(node => node.id === 'wechat-write')?.agent?.skills.find(item => item.id === 'wechat-method-writing')
-  assert.equal(writing?.version, 3)
+  assert.equal(writing?.version, 4)
   assert.match(writing!.instructions, /首屏分工/)
-  assert.equal(initial.skills.find(item => item.id === 'xhs-method-writing')?.version, 2)
+  assert.equal(initial.skills.find(item => item.id === 'xhs-method-writing')?.version, 3)
   const skill = initial.skills.find(item => item.id === 'caption-review')!
   const revise = () => service.app.inject({ method: 'POST', url: '/api/skills/caption-review/revise', payload: {
     version: skill.version, description: skill.description, instructions: skill.instructions + '\n给出两个候选首句。', protocol: skill.protocol,
@@ -1766,4 +1770,42 @@ test('工作台模型可保存和继承，Seedream Agent 调试只需生图密�
   assert.match(requests[0].prompt, /生图构图与封面/)
   assert.equal(attemptOf(run.nodes[run.isolatedNode!])?.usage[0].provider, 'seedream')
   assert.ok(engine.detail(id).events.some(event => event.phase === 'research' && event.message.includes('继续运行')))
+})
+
+test('公众号原版主题富文本在预览与出稿复用，保留原文并转义外部输入', async t => {
+  const service = await setup()
+  t.after(() => service.close())
+  const caption = '读者先看这一段。\n\n## 准备材料\n\n用原来的<strong>字</strong>。\n\n## 逐步对照\n\n选出能逐个对照的两项。\n\n## 完成核对\n\n检查结果。'
+  const image = '/api/artifacts/55555555-5555-4555-8555-555555555555.png'
+  const outputs: string[] = []
+  for (const layout of ['guide', 'analysis', 'column']) {
+    const article = checkedWechatArticle({ title: '测试稿', digest: '保留正文', caption, layout, illustration: true, inlineArt: image,
+      layoutPlan: { edition: 'gzh-components', lead: 0, emphasis: [{ block: 4, phrase: '逐个对照' }],
+        inline: { block: 4, scene: '在同一个视图中并排展示两种项目供核对', purpose: '比较两种不同状态', diagram: { kind: 'compare', labels: ['准备核对的项目', '留作参考的项目'] } } } })
+    const preview = await service.app.inject({ method: 'POST', url: '/api/wechat/preview-rich-text', payload: { article } })
+    assert.equal(preview.statusCode, 200, preview.body)
+    const { html } = preview.json()
+    assert.equal(html, wechatBody(caption, article, image))
+    assert.match(html, /&lt;strong&gt;字&lt;\/strong&gt;/)
+    assert.match(html, /<strong><span leaf="">逐个对照<\/span><\/strong>/)
+    assert.ok(html.indexOf(image) > html.indexOf('逐个对照'))
+    assert.ok(html.indexOf(image) < html.lastIndexOf('完成核对'))
+    assert.doesNotMatch(html, /<\/?(?:script|style|div)\b|\{\{|第一个要点|中文章节大标题|渐变/)
+    outputs.push(html)
+  }
+  assert.equal(new Set(outputs).size, 3)
+})
+
+test('公众号引用随所支撑段落出现，全文不追加资料清单', () => {
+  const caption = '先分清什么情况适用。\n\n## 核对原文\n\n从官方帮助查看适用条件。\n\n## 做最后核对\n\n用自己的例子核对。'
+  const article = checkedWechatArticle({ title: '核对条件', digest: '拿到原文后再判断', caption, sources: [1, 2],
+    layoutPlan: { edition: 'gzh-components', citations: [
+      { block: 2, source: 1, phrase: '查看适用条件' }, { block: 9, source: 2, phrase: '不在正文' },
+    ] } })
+  const html = wechatBody(caption, article, undefined, [
+    { id: 1, title: '官方操作说明', url: 'https://support.apple.com/zh-cn/102088' },
+    { id: 2, title: '与本段无关的材料', url: 'https://support.apple.com/zh-cn/108442' },
+  ])
+  assert.match(html, /从官方帮助查看适用条件。[\s\S]*官方操作说明[\s\S]*做最后核对/)
+  assert.doesNotMatch(html, /资料来源|与本段无关的材料|https:\/\/support.apple.com/)
 })

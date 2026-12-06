@@ -311,7 +311,7 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
       await title.fill(note.title)
       await page.locator(form.body).fill(note.caption)
       withinSite(page)
-      advance('upload', '正在上传四张已确认的图卡。')
+      advance('upload', `正在上传 ${note.images.length} 张已确认的图片。`)
       await page.locator(form.images).setInputFiles(note.images.map(name => join(artifactDirectory, name)))
       const submit = page.locator(form.submit)
       await submit.click({ trial: true })

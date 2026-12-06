@@ -7,6 +7,7 @@ import type { Store } from './store.ts'
 
 const government = (host: string) => /(?:^|\.)(?:gov\.cn|ncss\.cn)$/.test(host)
 const productDocumentation = new Set(['support.apple.com', 'developer.apple.com', 'support.google.com', 'support.microsoft.com', 'learn.microsoft.com', 'developer.android.com'])
+export const editorialOfficialHost = (host: string) => government(host) || productDocumentation.has(host)
 export const evidenceForWechat = (run: Run) => (attemptOf(run.nodes['wechat-research'])?.output?.evidence ?? []) as {
   id: number; kind: string; title: string; url: string; observation: string; date?: string
 }[]
@@ -25,7 +26,7 @@ export async function wechatResearch(store: Store, run: Run, input: Data) {
         const title = clean(result.title, 170)
         const observation = clean(result.summary ?? result.snippet, 480).replaceAll('�', '')
         if (!url || url.protocol !== 'https:' || !title || !observation || rows.some(row => row.url === url.href)) continue
-        const official = government(url.hostname) || productDocumentation.has(url.hostname)
+        const official = editorialOfficialHost(url.hostname)
         if (rows.filter(row => row.kind === (official ? '官方来源摘要' : '公开讨论摘要')).length >= 4) continue
         rows.push({ url: url.href, title, observation, date: clean(result.date, 45), kind: official ? '官方来源摘要' : '公开讨论摘要' })
       }

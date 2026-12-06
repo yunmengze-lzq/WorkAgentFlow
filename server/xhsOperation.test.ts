@@ -24,22 +24,38 @@ test('小红书图卡使用项目视觉要求和生图 Skill，保存封面及�
     t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous })
   }
   const png = (await readFile('public/content.png')).toString('base64')
-  let calls = 0
+  const sizes: string[] = []
   t.mock.method(globalThis, 'fetch', async (url: string, request: RequestInit) => {
-    if (new URL(url).hostname === 'api.deepseek.com') return Response.json({ choices: [{ message: { content: JSON.stringify({
-      text: '桌面上的真实收纳场景', cards: Array.from({ length: 4 }, (_, i) => ({ title: '收纳步骤 ' + i, body: '先整理桌面。' })),
-    }) } }] })
+    const body = JSON.parse(String(request.body))
+    if (new URL(url).hostname === 'api.deepseek.com') {
+      const story = String(body.messages[0].content).includes('本篇体裁已由文案确定为「娱乐故事」')
+      return Response.json({ choices: [{ message: { content: JSON.stringify(story ? {
+        text: '两幕同一个房间',
+        cards: [{ title: '杯子动了', body: '' }, { title: '假装在工作', body: '猫按住了影子。' }],
+        visualPlans: [
+          { card: 0, anchor: '杯子动了', scene: '猫用前爪把白瓷杯慢慢推向浅色桌面的边缘', purpose: '拍到杯子失去平衡的第一幕' },
+          { card: 1, anchor: '假装在工作', scene: '同一只猫按住地毯上的影子，白瓷杯倒在地面', purpose: '用一本正经的样子表现反差' },
+        ],
+      } : {
+      text: '桌面上的真实收纳场景', cards: Array.from({ length: 4 }, (_, i) => ({ title: '桌面收纳 ' + i, body: '先整理桌面。' })),
+      visualPlans: [{ card: 0, anchor: '桌面收纳', scene: '一只手将桌上的记事本和散开的文具移动到分隔格', purpose: '看出文具和纸本的不同分区' }],
+      }) } }] })
+    }
     assert.match(new URL(url).hostname, /volces\.com$/)
-    const { prompt } = JSON.parse(String(request.body))
+    const { prompt } = body
     assert.match(prompt, /生图构图与封面/)
     assert.match(prompt, /暖色剪纸/)
-    assert.match(prompt, /桌面收纳/)
-    calls++
+    if (body.size === '1152x2048') assert.match(prompt, /白瓷杯倒在地面/)
+    else assert.match(prompt, /桌面收纳[\s\S]*|一只手将桌上的记事本/)
+    assert.match(prompt, /定制线稿/)
+    sizes.push(body.size)
     return Response.json({ data: [{ b64_json: png }], usage: { generated_images: 1 } })
   })
   const workflow = xhsRuntimeWorkflow(store, store.get<Workflow>('workflows', xhsOperationId)!).flow
   const node = workflow.graph.nodes.find(step => step.id === 'ig-design')!
   node.agent!.instructions = '使用暖色剪纸风。'
+  node.agent!.skills.push({ id: 'test-art', name: '自定义图像手册', description: '项目指定的插画方法',
+    version: 1, kind: 'document', instructions: '图中物件使用定制线稿。', references: [] })
   node.agent!.inputs = []
   const input: Data = { ...editorialRunInput(store, xhsOperationId, '桌面收纳', false), noteCards: true, posts: [{ title: '桌面收纳' }] }
   assert.equal(input.imageProvider, 'seedream')
@@ -47,10 +63,22 @@ test('小红书图卡使用项目视觉要求和生图 Skill，保存封面及�
   for (let i = 0; i < 150 && !['success', 'failed'].includes(engine.detail(id).run.status); i++) await new Promise(resolve => setTimeout(resolve, 10))
   const attempt = attemptOf(engine.detail(id).run.nodes[node.id])!
   assert.equal(attempt.status, 'success', attempt.error)
-  assert.equal(calls, 1)
+  assert.deepEqual(sizes, ['2048x1152'])
   assert.equal(attempt.usage.find(u => u.provider === 'seedream')?.images, 1)
   assert.equal(typeof attempt.output?.coverArt, 'string')
   assert.equal((attempt.output?.images as unknown[]).length, 4)
+  const events = engine.detail(id).events
+  assert.ok(events.some(event => event.phase === 'skill' && event.output?.destination === '首图 · 图片请求' &&
+    Array.isArray(event.output.skills) && event.output.skills.some(skill => skill.id === 'test-art')))
+  assert.ok(events.some(event => event.phase === 'image' && event.output?.anchor === '桌面收纳' &&
+    typeof event.output.prompt === 'string' && event.output.prompt.includes('定制线稿')))
+  const story = engine.start(workflow, { input: { ...input, posts: [{ title: '猫在假装工作', editorialFormat: 'story' }] }, mode: 'live', version: null, nodeId: node.id })
+  for (let i = 0; i < 150 && !['success', 'failed'].includes(engine.detail(story.id).run.status); i++) await new Promise(resolve => setTimeout(resolve, 10))
+  const staged = attemptOf(engine.detail(story.id).run.nodes[node.id])!
+  assert.equal(staged.status, 'success', staged.error)
+  assert.equal(staged.output?.editorialFormat, 'story')
+  assert.equal((staged.output?.images as unknown[]).length, 2)
+  assert.deepEqual(sizes, ['2048x1152', '1152x2048', '1152x2048'])
 })
 
 test('小红书笔记、图卡、审批、回复和复盘共享原帖，运行固定本次方法', async t => {

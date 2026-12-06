@@ -9,7 +9,7 @@ import { XhsPublication } from './XhsPublication.tsx'
 import { WechatDraft } from './WechatDraft.tsx'
 import { PlatformBrowserConnection } from './PlatformBrowserConnection.tsx'
 import { XhsImageDeck, XhsLearnStyle } from './XhsPlaybook.tsx'
-import { isXhsHealthTopic, xhsHealthSource, isXhsOperation } from '../shared/xiaohongshu.ts'
+import { isXhsHealthTopic, xhsHealthSource, isXhsOperation, xhsEditorialFormats, xhsEditorialFormat } from '../shared/xiaohongshu.ts'
 import type { OperationView } from './OperationRun.tsx'
 import { GeneratedVisual, OperationProvenance } from './OperationProvenance.tsx'
 
@@ -117,9 +117,9 @@ export function OperationReport({ run, events, onResearch, onSkill, onOpenRun, c
       <OperationProvenance run={run} events={events}/>
       {!pilot && typeof final?.bio === 'string' && <div className="op-bio"><strong>账号简介</strong><p>{final.bio}</p></div>}
       <div className="op-content-list">{posts.map((post, index) => <details className="report-node op-post" key={index} open={index === 0}>
-        <summary><span className="op-day">{accountOperation ? '小红书' : `第 ${String(post.day)} 天`}</span><strong>{label(post.title)}</strong><small>{[post.date, post.time, post.format].map(label).filter(Boolean).join(' · ')}</small></summary>
+        <summary><span className="op-day">{accountOperation ? post.editorialFormat ? xhsEditorialFormats[xhsEditorialFormat(post.editorialFormat)] : '小红书' : `第 ${String(post.day)} 天`}</span><strong>{label(post.title)}</strong><small>{[post.date, post.time, post.format].map(label).filter(Boolean).join(' · ')}</small></summary>
         <div className="op-post-body"><p>{label(post.caption)}</p>
-          <XhsImageDeck value={post.images}/>
+          <XhsImageDeck value={post.images} format={post.editorialFormat}/>
           <GeneratedVisual value={post.generatedVisual}/>
           {typeof post.designBrief === 'string' && <div className="op-design"><strong>{accountOperation ? '编排思路' : pilot ? '实拍拍摄清单' : '视觉制作说明'}</strong><p>{post.designBrief}</p></div>}
           {pilot && typeof post.experiment === 'string' && <dl className="op-note-plan"><div><dt>这篇想验证什么</dt><dd>{post.experiment}</dd></div>
@@ -208,7 +208,7 @@ function NoteCopy({ title, caption, packageUrl, imageUrls }: { title: string; ca
     setFiles([])
     if (!images || !navigator.share || !navigator.canShare) return
     const urls = images.split(',')
-    if (urls.length !== 4 || !urls.every(url => /^\/api\/artifacts\/[a-f0-9-]{36}\.png$/.test(url))) return
+    if (!urls.every(url => /^\/api\/artifacts\/[a-f0-9-]{36}\.png$/.test(url))) return
     const controller = new AbortController()
     void Promise.all(urls.map(async (url, index) => {
       const result = await fetch(url, { signal: controller.signal })
@@ -221,7 +221,7 @@ function NoteCopy({ title, caption, packageUrl, imageUrls }: { title: string; ca
     {packageUrl && <a className="button button--small" href={packageUrl}>下载完整发布包</a>}
     {!!files.length && <button className="button button--small" onClick={() => void navigator.share({ files }).then(
       () => setNotice('已交给系统分享，发布后请带回原帖链接。'),
-      cause => { if (cause?.name !== 'AbortError') setNotice('分享未完成，可下载完整发布包。') })}>分享四张图卡</button>}
+      cause => { if (cause?.name !== 'AbortError') setNotice('分享未完成，可下载完整发布包。') })}>分享 {files.length} 张图片</button>}
     <button className="button button--small" onClick={() => void navigator.clipboard.writeText(title).then(() => setNotice('标题已复制'), () => setNotice('请选中文字手动复制。'))}>复制标题</button>
     <button className="button button--small" onClick={() => void navigator.clipboard.writeText(caption).then(() => setNotice('正文已复制'), () => setNotice('请选中文字手动复制。'))}>复制正文</button>
     {notice && <small role="status">{notice}</small>}

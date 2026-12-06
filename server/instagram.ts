@@ -1,3 +1,5 @@
+import { diagramSchema } from './editorialVisuals.ts'
+import { xhsEditorialFormat, type XhsEditorialFormat } from '../shared/xiaohongshu.ts'
 import { z } from 'zod'
 import { researchPlatforms, type ResearchAsset, type ResearchPlatform } from '../shared/research.ts'
 import { researchEvidence, researchHasEvidence } from './research.ts'
@@ -65,7 +67,9 @@ export async function evidencePack(input: Data, mode: Mode, onActivity?: (messag
   return { ...brief, evidenceType: mode === 'sample' ? '示例' : '用户提供的公开证据', posts, accounts, comments: combined, ...(own ? { ownPosts: own.ownPosts } : {}) }
 }
 
-const noteFields = { experiment: z.string().trim().min(1).max(450).optional(), measure: z.string().trim().min(1).max(200).optional() }
+const editorialFormat = z.enum(['guide', 'opinion', 'story'] satisfies XhsEditorialFormat[])
+const noteFields = { experiment: z.string().trim().min(1).max(450).optional(), measure: z.string().trim().min(1).max(200).optional(),
+  editorialFormat: editorialFormat.optional() }
 const batch = z.object({
   text: z.string().min(1), bio: z.string().min(1),
   posts: z.array(z.object({
@@ -111,10 +115,10 @@ const anglesList = z.array(words).min(3)
 const draftPost = z.object({ day: z.number().int().min(1).max(7), title: words, caption: words, ...noteFields })
 const designs = z.array(z.object({ title: words, designBrief: words }))
 const designStage = z.object({ text: words, designs })
-const cardList = z.array(z.object({ title: z.string().trim().min(2).max(22), body: z.string().trim().min(5).max(95) })).length(4)
+const cardList = z.array(z.object({ title: z.string().trim().min(2).max(22), body: z.string().trim().max(95) })).min(1).max(4)
 const xhsDesign = z.object({ text: words, cards: cardList, visualPlans: z.array(z.object({
   card: z.number().int().min(0).max(3), anchor: z.string().trim().min(2).max(35),
-  scene: z.string().trim().min(12).max(360), purpose: z.string().trim().min(4).max(140),
+  scene: z.string().trim().min(12).max(360), purpose: z.string().trim().min(4).max(140), diagram: diagramSchema.optional(),
 })).max(2).optional() })
 const slots = z.array(z.object({ title: words, time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/), format: words }))
 const replies = z.array(z.object({ comment: words, reply: words }))
@@ -143,8 +147,8 @@ function checkPostDays(posts: {day: number; title: string; caption: string; expe
       Array.from(posts[0].title).length > 20 || Array.from(posts[0].caption).length > 1000) {
       throw new AppError('小红书试发需提交第 1 天的一篇笔记，标题最多 20 字、正文最多 1000 字，并附验证假设及复盘指标。', 422)
     }
-    if (/(?:我|我们|笔者|博主)(?:自己)?(?:第一次|试过|亲测|之前|曾经|上周|昨天|实测)|我的(?:读者|粉丝)|我会(?:按|整理|发|更新)/.test(posts[0].caption)) {
-      throw new AppError('请去掉第一人称经历或后续承诺，把正文改写成读者可直接操作的步骤。', 422)
+    if (/(?:我|我们|笔者|博主)(?:自己)?(?:第一次|试过|亲测|之前|曾经|上周|昨天|实测|翻相册|一张都没发过)|我的(?:读者|粉丝)|我会(?:按|整理|发|更新)/.test(posts[0].caption)) {
+      throw new AppError('请改写无出处的真实经历或承诺。可以保留作者判断，也可以明确标为虚构场景。', 422)
     }
     return
   }
@@ -164,7 +168,14 @@ export function checkedInstagramStage(task: InstagramStage, value: Data, input: 
   if ('cards' in output) {
     const post = Array.isArray(input.posts) ? input.posts[0] : undefined
     if (typeof post?.title !== 'string') throw new AppError('制作图卡前需要一篇可读的文案。', 422)
-    return { ...output, designs: [{ title: post.title, designBrief: output.text }] }
+    const format = xhsEditorialFormat(post.editorialFormat)
+    const max = format === 'story' ? 2 : format === 'opinion' ? 3 : 4
+    if (output.cards.length > max || format === 'guide' && (output.cards.length !== 4 || output.cards.some(card => card.body.length < 5))) {
+      throw new AppError(format === 'guide' ? '教程需要四张有正文的图卡。' : `当前体裁最多 ${max} 张图。`, 422)
+    }
+    if (format === 'story' && (output.cards.some(card => [...card.title].length > 15 || [...card.body].length > 20) ||
+        output.visualPlans?.some(plan => plan.diagram))) throw new AppError('娱乐分镜使用简短对白和整幅画面，去掉步骤图和长段文字。', 422)
+    return { ...output, editorialFormat: format, designs: [{ title: post.title, designBrief: output.text }] }
   }
   if ('sources' in output) {
     const evidence = [input.posts, input.accounts, input.webSources, input.ownPosts].flatMap(value => Array.isArray(value) ? value : [])
@@ -233,7 +244,7 @@ export function sampleInstagramStage(task: InstagramStage, input: Data): Data {
   }
 }
 
-const renderedCard = z.object({ title: words, body: words, url: z.string().regex(/^\/api\/artifacts\/[a-f\d-]{36}\.png$/) })
+const renderedCard = z.object({ title: words, body: z.string(), url: z.string().regex(/^\/api\/artifacts\/[a-f\d-]{36}\.png$/) })
 
 export function assembleInstagramReview(input: Data, noteCards = false): Data {
   const branches = z.object({ 'ig-writer': stages['ig-writer'], 'ig-design': stages['ig-design'],
@@ -241,7 +252,7 @@ export function assembleInstagramReview(input: Data, noteCards = false): Data {
   if (!branches.success) throw new AppError('审批缺少文案、视觉、排期或互动产物。')
   const { 'ig-writer': writer, 'ig-design': design, 'ig-schedule': schedule, 'ig-community': community } = branches.data
   if (design.designs.length !== writer.posts.length || schedule.slots.length !== writer.posts.length) throw new AppError('文案、视觉和排期数量不一致。')
-  const images = noteCards ? z.array(renderedCard).length(4).parse((input.branches as Record<string, Data>)['ig-design'].images) : undefined
+  const images = noteCards ? z.array(renderedCard).min(1).max(4).parse((input.branches as Record<string, Data>)['ig-design'].images) : undefined
   const rawVisuals = (input.branches as Record<string, Data>)['ig-design'].visuals
   const visuals = rawVisuals === undefined ? undefined : z.array(z.object({
     url: z.string().regex(/^\/api\/artifacts\/[a-f\d-]{36}\.(?:png|jpeg|webp)$/), alt: words,

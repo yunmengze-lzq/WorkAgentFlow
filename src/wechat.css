@@ -40,7 +40,7 @@
 .wechat-prose .wechat-graphic { margin:8px 0 20px; }
 .wechat-references { margin-top:20px; padding-top:10px; border-top:1px solid var(--line); font-size:13px; }
 .wechat-references h4, .wechat-references ol { margin:6px 0; }
-.wechat-pane { display:grid; gap:13px; padding:clamp(15px,4vw,24px); min-width:0; overflow-wrap:anywhere; }
+.wechat-pane { display:grid; grid-template-columns:minmax(0,1fr); gap:13px; padding:clamp(15px,4vw,24px); min-width:0; overflow-wrap:anywhere; }
 .wechat-pane :is(h3,p,ul) { margin:0; }
 .wechat-pane p { line-height:1.55; }
 .wechat-pane-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; }
@@ -79,3 +79,12 @@
 
 .wechat-prose ul, .wechat-prose ol { margin:0 0 14px; padding-inline-start:22px; }
 .wechat-prose li + li { margin-top:5px; }
+
+.gzh-preview { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:24px; }
+.gzh-rich-body { color-scheme:light; background:#fff; color:#232323; border-radius:8px; padding:12px; overflow-wrap:anywhere; }
+.gzh-rich-body > section { min-width:0; }
+.gzh-preview-actions { justify-content:flex-end; }
+@media (max-width:530px) {
+  .wechat-pane:has(.gzh-preview), .wechat-pane .approval-card:has(.gzh-preview) { padding-inline:8px; }
+  .wechat-review-edit .wechat-reading:has(.gzh-preview) { padding-inline:12px; }
+}

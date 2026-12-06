@@ -33,6 +33,10 @@ export interface XhsPlaybook {
   methods: Record<XhsMethodSlot, string>
 }
 export interface XhsCardImage { url: string; title: string; body: string }
+export const xhsEditorialFormats = { guide: '教程图解', opinion: '观点分享', story: '娱乐故事' } as const
+export type XhsEditorialFormat = keyof typeof xhsEditorialFormats
+export const xhsEditorialFormat = (value: unknown): XhsEditorialFormat =>
+  typeof value === 'string' && Object.hasOwn(xhsEditorialFormats, value) ? value as XhsEditorialFormat : 'guide'
 export const xhsPlaybookDefault: XhsPlaybook = {
   revision: 1,
   content: '像一个懂生活也爱查资料的朋友。先给一个具体场景，再讲可以理解的小事。语气松弛，可以自带一点幽默，避免指责、夸张和虚构自己的经历。',
@@ -55,8 +59,8 @@ export function xhsOperationWorkflow(skills: Skill[]) {
   const labels: Record<string, [string, string]> = {
     'ig-start': ['获取公开来源', '优先复用近期证据，保存原帖和可见互动。'],
     'ig-research': ['调研与选题', '核对样本覆盖，提炼可以验证的原创方向。'],
-    'ig-writer': ['制作原创文案', '完成一篇面向成年读者的原创科普笔记。'],
-    'ig-design': ['制作图卡', '设计并导出封面和内页 PNG。'],
+    'ig-writer': ['制作原创文案', '按选题和账号口吻创作，决定采用教程、观点分享或娱乐故事。'],
+    'ig-design': ['制作配图', '用可辨认的画面表现笔记亮点，并按体裁导出 PNG。'],
     'ig-schedule': ['整理发布建议', '为创作者准备一次发布建议。'],
     'ig-approve': ['审核笔记与配图', '确认后在小红书创作后台发布。'],
     'ig-package': ['保存发布稿', '保留审核后的成品与发布登记。'],

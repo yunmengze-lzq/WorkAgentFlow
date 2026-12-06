@@ -354,7 +354,7 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
     await desk.getByRole('region', { name: '内容运营进度' }).getByText('排版前后正文一致，已检查引言、重点和配图位置', { exact: true }).waitFor()
     await desk.getByRole('button', { name: '选题与资料', exact: true }).click()
     await desk.getByText('本次 Skill 加载回执', { exact: true }).click()
-    await desk.getByText('排版编辑 · 公众号 · 长文排版 v6', { exact: true }).waitFor()
+    await desk.getByText('排版编辑 · 公众号 · 长文排版 v8', { exact: true }).waitFor()
     await desk.getByRole('button', { name: '发布回执', exact: true }).click()
     const endpoint = origin + '/api/runs/' + id + '/wechat-browser-publication'
     const press = async (name: string, tail = '') => {
@@ -398,11 +398,11 @@ test('协作台全程运行公众号案例，卡住时保留编辑器，继续�
     assert.equal(platform.pages().length, pageCount)
     assert.equal(await editor.locator('body').getAttribute('data-overlay-dismissed'), '1')
     assert.equal(await editor.locator('body').getAttribute('data-submits'), '1')
-    assert.equal(await editor.locator('.ProseMirror h3').innerText(), '核对专业')
+    assert.equal(await editor.locator('.ProseMirror h4').innerText(), '核对专业')
     assert.equal(await editor.locator('.ProseMirror strong').innerText(), '专业全称')
     assert.equal(await editor.locator('.ProseMirror strong [leaf]').innerText(), '专业全称')
     assert.equal(await editor.locator('.ProseMirror p').filter({ hasText: '找对照项。' }).innerText(), '按 专业全称 找对照项。')
-    assert.equal(await editor.locator('.ProseMirror p').first().evaluate(el => getComputedStyle(el).fontSize), '16px')
+    assert.equal(await editor.locator('.ProseMirror p').filter({ hasText: '找对照项。' }).evaluate(el => getComputedStyle(el).fontSize), '14px')
     assert.equal((await press('继续核对发布回执', '/continue')).publication?.attention, 'verify')
     await editor.locator('#result').evaluate(el => {
       el.append(document.querySelector<HTMLTemplateElement>('#confirmation')!.content.cloneNode(true))

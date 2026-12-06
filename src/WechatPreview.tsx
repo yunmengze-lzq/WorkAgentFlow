@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { wechatEmphasisParts, wechatLayout, wechatLayouts, wechatListItems, wechatReadingBlocks, type WechatLayoutPlan } from '../shared/wechatEditorial.ts'
+import { wechatEmphasisParts, wechatLayout, wechatLayouts, wechatListItems, wechatReadingBlocks, wechatThemeNames, type WechatLayoutPlan } from '../shared/wechatEditorial.ts'
+import { api } from './api.ts'
 import type { Data } from '../shared/workbench.ts'
 
 function WechatGraphic({ article, kind }: { article: Data; kind: 'cover' | 'outline' }) {
@@ -25,6 +26,60 @@ function WechatGraphic({ article, kind }: { article: Data; kind: 'cover' | 'outl
     kind === 'cover' ? <div className="wechat-cover-placeholder" aria-label="正在生成封面"/> : null
 }
 
+function GzhPreview({ article, sources }: { article: Data; sources?: Data[] }) {
+  const [rendered, setRendered] = useState<{ html: string; payload: string }>()
+  const [notice, setNotice] = useState('')
+  const payload = JSON.stringify({ article, sources: sources?.map(({ id, title, url }) => ({ id, title, url })) })
+  const html = rendered?.payload === payload ? rendered.html : ''
+  useEffect(() => {
+    let active = true
+    const debounce = setTimeout(() => {
+      void api<{ html: string }>('/wechat/preview-rich-text', 'POST', JSON.parse(payload)).then(result => {
+        if (active) { setRendered({ html: result.html, payload }); setNotice('') }
+      }, cause => { if (active) { setRendered(undefined); setNotice(cause.message) } })
+    }, 220)
+    return () => { active = false; clearTimeout(debounce) }
+  }, [payload])
+  async function copy() {
+    try {
+      const clipboard = new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }) })
+      await navigator.clipboard.write([clipboard])
+      setNotice('已复制公众号富文本，可粘贴到编辑器。')
+    } catch { setNotice('剪贴板暂不可用，可以下载富文本。') }
+  }
+  async function download() {
+    try {
+      const source = article.illustration && typeof article.inlineArt === 'string' ? article.inlineArt : undefined
+      let body = html
+      if (source) {
+        const response = await fetch(source)
+        if (!response.ok) throw new Error()
+        const image = await response.blob()
+        const inline = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = reject
+          reader.readAsDataURL(image)
+        })
+        body = html.replace(source, () => inline)
+      }
+      const url = URL.createObjectURL(new Blob(['\uFEFF', body], { type: 'text/html;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = '公众号排版正文.html'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch { setNotice('插图读取失败，可以先复制富文本。') }
+  }
+  return <div className="gzh-preview">
+    {html ? <div className="gzh-rich-body" dangerouslySetInnerHTML={{ __html: html }}/> :
+      !notice && <p className="muted" role="status">正在生成主题排版…</p>}
+    {html && <div className="row-actions gzh-preview-actions"><button type="button" className="button button--small" onClick={() => void copy()}>复制富文本</button>
+      <button type="button" className="button button--small" onClick={() => void download()}>下载 HTML</button></div>}
+    {notice && <p className="muted" role="status">{notice}</p>}
+  </div>
+}
+
 export function WechatPreview({ article, sources, cover }: { article: Data; sources?: Data[]; cover?: string }) {
   const layout = wechatLayout(article.layout)
   const plan = article.layoutPlan as WechatLayoutPlan | undefined
@@ -35,11 +90,11 @@ export function WechatPreview({ article, sources, cover }: { article: Data; sour
   let section = 0
   const numberedByAuthor = blocks.some(block => block.kind === 'heading' && /^第[一二三四五六七八九十\d]+[步节项]/u.test(block.text))
   return <article className="wechat-reading" data-layout={layout}>
-    <div className="wechat-reading-meta"><span>{String(article.column ?? '公众号文章')}</span><span>{wechatLayouts[layout].label}</span></div>
+    <div className="wechat-reading-meta"><span>{String(article.column ?? '公众号文章')}</span><span>{plan?.edition === 'gzh-components' ? wechatThemeNames[layout] : wechatLayouts[layout].label}</span></div>
     <h3>{String(article.title ?? '')}</h3>
     <p className="wechat-digest">{String(article.digest ?? '')}</p>
     {cover || generatedCover ? <img className="wechat-graphic" src={cover || generatedCover} alt={cover ? '上传的文章封面' : 'AI 生成的文章封面'} width={960} height={420}/> : <WechatGraphic article={article} kind="cover"/>}
-    <div className="wechat-prose">
+    {plan?.edition === 'gzh-components' ? <GzhPreview article={article} sources={sources}/> : <><div className="wechat-prose">
       {blocks.map(({ kind, text, subheading, ordered }, index) => {
         const List = ordered ? 'ol' : 'ul'
         return <div key={index}>
@@ -52,5 +107,6 @@ export function WechatPreview({ article, sources, cover }: { article: Data; sour
       })}
     </div>
     {!!sources?.length && <div className="wechat-references"><h4>引用资料</h4><ol>{sources.map(source => <li key={String(source.id)} value={Number(source.id)}><a href={String(source.url)} target="_blank" rel="noreferrer">{String(source.title)}</a></li>)}</ol></div>}
+    </>}
   </article>
 }

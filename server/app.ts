@@ -41,7 +41,7 @@ import { xhsNoteLink } from './xhsReceipt.ts'
 import { browserPublisher, type BrowserPublisherOptions } from './browserPublishing.ts'
 import { platformBrowser, type PlatformBrowserOptions } from './platformBrowser.ts'
 import { previewHeader, previewPath, previewArticles, registerBrowserPreview } from './browserPreview.ts'
-import { wechatGraphic, checkedWechatArticle, readWechatArt } from './wechatArticle.ts'
+import { wechatGraphic, checkedWechatArticle, readWechatArt, wechatBody } from './wechatArticle.ts'
 import { wechatFollowup } from './wechatFollowup.ts'
 import { wechatDraftInput, wechatDrafts } from './wechatDrafts.ts'
 import { createSchedule, nextTrigger, publishedVersion, runSchedules } from './schedules.ts'
@@ -1097,6 +1097,15 @@ export async function createApp(options: AppOptions) {
     requireCredentialAccess(request.headers.host)
     const { check } = z.object({ check: z.boolean() }).strict().parse(request.body)
     return wechatDraft.publish(engine.detail(request.params.id).run, 0, check)
+  })
+  app.post('/api/wechat/preview-rich-text', { bodyLimit: 60_000 }, async request => {
+    const { article: value, sources } = z.object({ article: z.unknown(), sources: z.array(z.object({
+      id: z.number().int().positive(), title: z.string().max(220), url: z.url({ protocol: /^https$/ }).max(1000),
+    })).max(12).optional() }).strict().parse(request.body)
+    const article = checkedWechatArticle(value)
+    const outline = article.illustration && !article.inlineArt ? wechatGraphic(article, 'outline') : undefined
+    const image = article.illustration ? article.inlineArt ?? (outline ? 'data:image/png;base64,' + outline.toString('base64') : undefined) : undefined
+    return { html: wechatBody(article.caption, article, image, sources) }
   })
   app.post('/api/wechat/preview-graphic', { bodyLimit: 60_000 }, async (request, reply) => {
     const { kind, article } = z.object({ kind: z.enum(['cover', 'outline']), article: z.unknown() }).strict().parse(request.body)

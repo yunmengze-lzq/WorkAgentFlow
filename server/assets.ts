@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { isWechatOperation, wechatLayoutStep } from '../shared/wechat.ts'
+import { isWechatOperation, wechatLayoutStep, wechatWorkflow } from '../shared/wechat.ts'
 import { catalogAnalysis, catalogKind } from '../shared/skillSummary.ts'
 import { skillSources, wechatDesignSource } from '../shared/skillSources.ts'
 import { parse } from 'yaml'
@@ -245,6 +245,14 @@ export function seedDocumentSkills(store: Store) {
 }
 
 const copyReview = '交稿前按 ig-human 的编辑思路读一遍：删去能套到任何主题上的开头和空洞总结，改成具体对象、处境或动作。只改表达，保留已核对事实和作者口吻。'
+const upstreamMethod = (skill: string, heading: string) => ({
+  name: skill + ' · ' + heading,
+  text: '以下为上游原文中采用的编辑方法。平台的字数、标签、步骤数量和脚本要求以当前节点约定为准。\n' +
+    (libraryText(`instagram-agent-skill/skills/${skill}/SKILL.md`).split(/^## /m).find(section => section.startsWith(heading))?.trim() ?? ''),
+})
+const captionMethod = upstreamMethod('ig-caption', 'First, decide which job')
+const editingMethod = upstreamMethod('ig-human', 'What does NOT get fixed')
+const carouselMethod = upstreamMethod('ig-carousel', 'Slide copy rules')
 const recentEvidenceMethod = '参考 last30days 的证据整理：近期原帖只在确有日期时标入近 30 天观察；逐条留链接、时间和能核对的指标。用两条以上独立资料印证后再提趋势。没有可比数据时用「观察到」并写清样本范围。'
 
 export function seedXhsMethods(store: Store) {
@@ -280,9 +288,12 @@ export function seedXhsMethods(store: Store) {
       const id = `xhs-method-${slot}`
       const existing = store.get<Skill>('skills', id)
       const update = updates[slot]
-      if (!existing || update && existing.version === 1 && existing.instructions === instructions) store.put<Skill>('skills', id, {
-        id, version: update ? 2 : 1, name, description, instructions: update ? instructions + '\n\n' + update.text : instructions,
-        references: update?.references ?? [], source: sourceUrl, revision: source.revision,
+      const adapted = update ? instructions + '\n\n' + update.text : instructions
+      const upstreamReferences = slot === 'writing' ? [captionMethod, editingMethod] : slot === 'design' ? [carouselMethod] : []
+      if (!existing || update && existing.version === 1 && existing.instructions === instructions ||
+          upstreamReferences.length && existing.version === 2 && existing.instructions === adapted) store.put<Skill>('skills', id, {
+        id, version: upstreamReferences.length ? 3 : update ? 2 : 1, name, description, instructions: adapted,
+        references: [...update?.references ?? [], ...upstreamReferences], source: sourceUrl, revision: source.revision,
         kind: 'document', license: 'MIT', upstream: { repository: source.repository, path }, share: true,
         integration: '工作台的中文适配版。上游原文在 Skill 市场可查，本步骤使用工作台提供的数据和工具。',
         analysis: { category: '内容运营', summary: description, useCases: [description], prerequisites: [], method: 'catalog' },
@@ -338,6 +349,8 @@ export function seedWechatMethods(store: Store) {
     layout: { text: '参考 gzh-design-skill 的公众号排版方法，按文章类型决定层级。指南用编号章节和核对清单，解读把证据与判断分段，随笔用短段落和少量引文。一级正文小节用 ##，二级用 ###；用 **标记** 突出必须看到的短语。标题另存，不在正文再写一遍。工作台根据选定版式渲染，正文交付 Markdown。',
       references: [{ name: '公众号成稿校验.md', text: '公众号成稿校验：检查小节顺序是否连贯、一段是否只讲一件事、强调是否集中在关键动作与结论。把引文与编辑判断分开，保证摘出任一小标题时仍能理解。全文只用一个版式，发布富文本由工作台生成。' }] },
   }
+  const editionSix = '先提取文章类型和读者最需要看懂的段落。教程用编号、短引言和核对清单，深度文章突出证据与判断，随笔保留阅读留白。给至多五条原文短语设置重点。选择能解释一条关键步骤的正文插图，记录所对应的段落和作用。留出封面安全区。先核对结构和原文一致性，再检验手机端图文节奏。工作台根据版式方案组合内联富文本组件。'
+  const editionSeven = '根据题材选择一套主题组件完成整篇排版。引言先放一个能单独读懂的结论，目录复用现有章节标题。给值得扫读的段落选择一条原文关键词，使用主题下划线。说明图只放在最难理解的一步，数字和界面文字交给可校验的排版组件。保留正文顺序。'
   const updated = new Map<string, { revision: Skill; replaces: (skill: Skill) => boolean }>()
   for (const [slot, upstream, name, description, instructions] of methods) {
     const id = 'wechat-method-' + slot
@@ -346,16 +359,19 @@ export function seedWechatMethods(store: Store) {
     const addition = additions[slot]
     const replaces = (skill: Skill) => (skill.version === 1 && skill.instructions === instructions) ||
       !!addition && skill.version === 2 && skill.instructions === prior ||
+      slot === 'writing' && skill.version === 3 && skill.instructions === prior + '\n\n' + addition?.text ||
       slot === 'layout' && (skill.version === 3 && skill.instructions === prior + '\n\n' + addition?.text ||
-        skill.version === 4 && skill.instructions === layoutRules || skill.version === 5 && skill.instructions === articleRecipes)
+        skill.version === 4 && skill.instructions === layoutRules || skill.version === 5 && skill.instructions === articleRecipes ||
+        skill.version === 6 && skill.instructions === editionSix || skill.version === 7 && skill.instructions === editionSeven)
     const path = 'skills/' + upstream + '/SKILL.md'
     const origin = slot === 'layout' ? design : { ...source, path }
     const revised: Skill = { id, name, description: slot === 'layout' ? '按文章题材组织小节、清单和重点，交付可在手机阅读的公众号版式。' : description,
-      instructions: slot === 'layout' ? '先提取文章类型和读者最需要看懂的段落。教程用编号、短引言和核对清单，深度文章突出证据与判断，随笔保留阅读留白。给至多五条原文短语设置重点。选择能解释一条关键步骤的正文插图，记录所对应的段落和作用。留出封面安全区。先核对结构和原文一致性，再检验手机端图文节奏。工作台根据版式方案组合内联富文本组件。' : addition ? prior + '\n\n' + addition.text : prior,
-      version: slot === 'layout' ? 6 : addition ? 3 : 2, kind: 'document', references: addition?.references ?? [],
+      instructions: slot === 'layout' ? editionSeven + '\n按本次主题原版配方选择引言、提示、关键结论和目录。出处仅贴着真正使用该资料的段落展示。' : addition ? prior + '\n\n' + addition.text : prior,
+      version: slot === 'layout' ? 8 : slot === 'writing' ? 4 : addition ? 3 : 2, kind: 'document',
+      references: [...addition?.references ?? [], ...(slot === 'writing' ? [captionMethod, editingMethod] : [])],
       source: `https://github.com/${origin.repository}/blob/${origin.revision}/${origin.path}`,
       revision: origin.revision, ...(slot !== 'layout' && { license: 'MIT' }), upstream: { repository: origin.repository, path: origin.path }, share: true,
-      integration: slot === 'layout' ? '工作台自有排版规则，参考 gzh-design-skill（上游 AGPL-3.0-or-later）。由排版编辑在事实核对后使用，工作台负责预览和富文本渲染。' :
+      integration: slot === 'layout' ? '使用 gzh-design-skill 的摸鱼绿、红白和留白禅意组件（AGPL-3.0-or-later）。排版编辑整理篇章结构后，工作台以实际主题内联富文本统一呈现预览与交付。' :
         '工作台中文适配版。用于公众号节点的工作方法，平台操作由已授权的连接器执行。',
       analysis: { category: '内容运营', summary: description, useCases: [description], prerequisites: [], method: 'catalog' } }
     if (!existing || replaces(existing)) updated.set(id, { revision: revised, replaces })
@@ -373,6 +389,11 @@ export function seedWechatMethods(store: Store) {
           changed = true
           return item.revision
         })
+        if (node.id === 'wechat-check' && node.agent.instructions === wechatWorkflow().graph.nodes.find(step => step.id === 'wechat-check')?.agent?.instructions &&
+            !node.agent.skills.some(skill => skill.id === 'wechat-method-writing')) {
+          const writing = store.get<Skill>('skills', 'wechat-method-writing')
+          if (writing) { node.agent.skills.push(writing); changed = true }
+        }
       }
       if (changed) store.put('workflows', workflow.id, { ...workflow, revision: workflow.revision + 1, updatedAt: Date.now() })
     }

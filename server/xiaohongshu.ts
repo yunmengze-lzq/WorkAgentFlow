@@ -31,7 +31,7 @@ export function xhsPlaybook(store: Store, id = xhsOperationId) {
     const method = xhsMethodSlots[slot]
     const defaultIds: string[] = [method.skill, ...('alternate' in method ? [method.alternate] : [])]
     return [slot, skills.filter(skill => skill.kind !== 'guide' && (defaultIds.includes(skill.id) ||
-      !!skill.protocol && !skill.upstream && !skill.id.startsWith('xhs-method-')))
+      !skill.id.startsWith('xhs-method-') && !skill.id.startsWith('wechat-method-')))
       .map(({ id, version, name, description }) => ({ id, version, name, description }))]
   })) as Record<XhsMethodSlot, Pick<Skill, 'id' | 'version' | 'name' | 'description'>[]>
   return { current, revisions, choices }
@@ -60,7 +60,7 @@ export function xhsRuntimeWorkflow(store: Store, workflow: Workflow, id = xhsOpe
     if (!step.agent) return step
     const slot = slots.find(slot => xhsMethodSlots[slot].node === step.id)
     const skillId = slot && playbook.methods[slot]
-    const selected = skillId ? store.get<Skill>('skills', skillId) : undefined
+    const selected = skillId ? step.agent.skills.find(skill => skill.id === skillId) ?? store.get<Skill>('skills', skillId) : undefined
     if (skillId && (!selected || selected.kind === 'guide')) throw new AppError('运营手册有一个 Skill 已不可用，请更换后重试。', 422)
     const style = step.id === 'ig-writer' ? playbook.content : step.id === 'ig-design' ? playbook.visual : step.id === 'xhs-draft' ? (replyStyles[replyStyle].prompt || playbook.reply) : undefined
     const visualMethods = step.id === 'ig-design' ? ['image-prompt-method', 'image-edit-method'].flatMap(id =>
@@ -70,8 +70,10 @@ export function xhsRuntimeWorkflow(store: Store, workflow: Workflow, id = xhsOpe
       ...step.agent.skills.filter(skill => skill.id !== selected?.id),
       ...visualMethods.filter(skill => !step.agent?.skills.some(bound => bound.id === skill.id)),
     ]
+    const instructions = step.agent.instructions === '完成一篇面向成年读者的原创科普笔记。' ?
+      '按选题和账号口吻创作，决定采用教程、观点分享或娱乐故事。' : step.agent.instructions
     return { ...step, agent: { ...step.agent, skills: methods,
-      instructions: style ? `${step.agent.instructions}\n\n账号风格 v${playbook.revision}：${style}\n健康科普遵循权威资料。避免减重承诺、热量处方、药物方案、个人诊断和虚构个人经历。` : step.agent.instructions } }
+      instructions: style ? `${instructions}\n\n账号风格 v${playbook.revision}：${style}` : instructions } }
   }) }
   return { flow: { ...workflow, graph }, playbookRevision: playbook.revision }
 }
