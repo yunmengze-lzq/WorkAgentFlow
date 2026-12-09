@@ -115,7 +115,7 @@ test('小红书笔记、图卡、审批、回复和复盘共享原帖，运行�
     assert.equal(picture.statusCode, 200)
     assert.equal(picture.headers['content-type'], 'image/png')
     assert.equal(picture.rawPayload.readUInt32BE(16), 1080)
-    assert.equal(picture.rawPayload.readUInt32BE(20), 1350)
+    assert.equal(picture.rawPayload.readUInt32BE(20), 1440)
   }
   const approval = `/api/runs/${id}/approval/ig-approve`
   const zip = `/api/runs/${id}/xhs-note.zip`

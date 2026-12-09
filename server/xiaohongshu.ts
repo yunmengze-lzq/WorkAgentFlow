@@ -4,6 +4,7 @@ import { xhsMethodSlots, xhsMetrics, xhsOperationId, xhsPlaybookDefault, xhsRepl
 import { agentDefaults, attemptOf, type Run, type Skill, type Workflow } from '../shared/workbench.ts'
 import type { ResearchAsset } from '../shared/research.ts'
 import { normalizeNiche, saveResearch, searchResearch } from './research.ts'
+import { appendProjectMemory } from './receipts.ts'
 import type { Store } from './store.ts'
 import { AppError } from './validation.ts'
 import { checkXhsNote, xhsNoteLink } from './xhsReceipt.ts'
@@ -216,6 +217,14 @@ export async function saveXhsFollowup(store: Store, run: Run, value: z.infer<typ
     record.snapshots.push({ id: value.id, at, counts: value.counts, nextExperiment: value.nextExperiment || undefined })
     store.put('xhs-followups', run.id, record, at)
     store.event({ runId: run.id, at, kind: 'activity', phase: 'delivery', message: (run.mode === 'sample' ? '样例 · ' : '') + '已保存创作者填入的复盘数据' })
+    if (value.nextExperiment?.trim()) {
+      appendProjectMemory(store, run.workflowId, {
+        runId: run.id,
+        topic: String(run.input.niche ?? run.name),
+        platform: 'xiaohongshu',
+        lesson: value.nextExperiment.trim(),
+      })
+    }
     return record
   })
 }

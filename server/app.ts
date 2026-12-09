@@ -44,7 +44,13 @@ import { previewHeader, previewPath, previewArticles, registerBrowserPreview } f
 import { wechatGraphic, checkedWechatArticle, readWechatArt, wechatBody } from './wechatArticle.ts'
 import { wechatFollowup } from './wechatFollowup.ts'
 import { wechatDraftInput, wechatDrafts } from './wechatDrafts.ts'
-import { createSchedule, nextTrigger, publishedVersion, runSchedules } from './schedules.ts'
+import { createSchedule, nextScheduledAt, nextTrigger, publishedVersion, runSchedules } from './schedules.ts'
+import { policySettingsInput, readPolicy, savePolicy } from './policyGuard.ts'
+import { last30DaysSmokeKey, probeResearchTools } from './researchTools.ts'
+import { executeGapReader, executeTrendGate } from './trendResearch.ts'
+import { computeObservabilityHealth, readProjectMemory } from './receipts.ts'
+import { seedEliteAssets } from './eliteAssets.ts'
+import { invokeSkillSandbox } from './skillSandbox.ts'
 import { Store } from './store.ts'
 import { configureWatch, readWatch, saveXhsFollowup, saveXhsPlaybook, xhsAccountRuns, xhsFollowupInput, xhsMonitor, xhsPlaybook, xhsPlaybookInput, xhsRelatedRuns, xhsReviewWorkflow, xhsRuntimeWorkflow } from './xiaohongshu.ts'
 import * as v from './validation.ts'
@@ -122,7 +128,16 @@ export async function createApp(options: AppOptions) {
   const monitor = xhsMonitor(store)
   const sampleDirectory = options.sampleDirectory ?? resolve('public')
   const limits = new Map<string, { count: number; until: number }>()
-  const salt = password ? randomBytes(16) : undefined
+  let salt: Buffer | undefined
+  if (password) {
+    const storedSalt = store.get<string>('metadata', 'auth-password-salt')
+    if (storedSalt) {
+      salt = Buffer.from(storedSalt, 'hex')
+    } else {
+      salt = randomBytes(16)
+      store.put('metadata', 'auth-password-salt', salt.toString('hex'))
+    }
+  }
   const hashed = password && salt ? scryptSync(password, salt, 32) : undefined
   const secure = origin?.startsWith('https://') ?? false
   const clients = new Set<() => void>()
@@ -496,7 +511,7 @@ export async function createApp(options: AppOptions) {
         const input = { ...xhsOperationInput(xhsTopic(id)), playbookRevision }
         const schedule = { frequency: settings.weekday === -1 ? 'daily' as const : 'weekly' as const, weekday: Math.max(0, settings.weekday),
           time: settings.time, timezone: 'Asia/Shanghai', mode: 'live' as const, input }
-        if (previous) store.put('schedules', previous.id, { ...previous, ...schedule, enabled: true, nextAt: nextTrigger(schedule, Date.now()), version })
+        if (previous) store.put('schedules', previous.id, { ...previous, ...schedule, enabled: true, nextAt: nextScheduledAt(store, id, previous.id, schedule, Date.now()), version })
         else createSchedule(store, saved, schedule)
       }
       store.event()
@@ -506,8 +521,13 @@ export async function createApp(options: AppOptions) {
   app.post('/api/xiaohongshu/start', { bodyLimit: 2048 }, (request, reply) => {
     const id = xhsProjectId(request.query)
     xhsProject(id)
-    const { topic, mode, itemId } = z.object({ topic: topicIdea.shape.topic.optional(), itemId: z.uuid().optional(),
-      mode: z.enum(['live', 'sample']).default('live') }).parse(request.body)
+    const { topic, mode, itemId, contentStyle, enableTrendGate } = z.object({
+      topic: topicIdea.shape.topic.optional(),
+      itemId: z.uuid().optional(),
+      mode: z.enum(['live', 'sample']).default('live'),
+      contentStyle: v.contentStyleSchema.optional(),
+      enableTrendGate: z.boolean().optional(),
+    }).parse(request.body)
     if (mode === 'live' && !connections().deepseek) throw new v.AppError('请先在「设置 → 模型接入」配置 DeepSeek。', 422)
     if (mode === 'sample' && itemId) throw new v.AppError('排期选题请通过「开始制作」运行。', 422)
     return store.transaction(() => {
@@ -517,13 +537,23 @@ export async function createApp(options: AppOptions) {
       if (item?.runId) return engine.detail(item.runId)
       const { flow, playbookRevision } = xhsRuntimeWorkflow(store, workflow(id), id)
       const input = editorialRunInput(store, id, item?.topic ?? topic ?? (mode === 'sample' ? xhsPilotTopic : xhsTopic(id)), mode === 'sample', item?.angle)
-      if (!item) {
+      if (!item && !contentStyle && !enableTrendGate) {
         const active = store.workflowRuns([id], -1).find(run => run.mode === mode && !run.isolatedNode &&
           !store.get('metadata', noteTrashKey(run.id)) && ['queued', 'running', 'approval'].includes(run.status) &&
           !run.input.editorialItemId && run.input.niche === input.niche && run.input.playbookRevision === playbookRevision)
         if (active) return engine.detail(active.id)
       }
-      const run = engine.start(flow, { input: { ...input, playbookRevision, ...(item && { editorialItemId: item.id }) }, mode, version: null })
+      const run = engine.start(flow, {
+        input: {
+          ...input,
+          playbookRevision,
+          ...(contentStyle && { contentStyle }),
+          ...(enableTrendGate !== undefined && { enableTrendGate }),
+          ...(item && { editorialItemId: item.id }),
+        },
+        mode,
+        version: null,
+      })
       if (item) assignEditorialRun(store, id, item.id, run.id)
       return reply.code(201).send(engine.detail(run.id))
     })
@@ -670,13 +700,15 @@ export async function createApp(options: AppOptions) {
     return { defaults }
   })
   app.post('/api/wechat/start', { bodyLimit: 4096 }, async (request, reply) => {
-    const { topic, itemId, mode, layout, illustration, goal, audience, voice, column, replyStyle, imageProvider, imageDirection, imageModel } = z.object({
+    const { topic, itemId, mode, layout, illustration, goal, audience, voice, column, replyStyle, imageProvider, imageDirection, imageModel, contentStyle, enableTrendGate } = z.object({
       topic: z.string().trim().min(2).max(120), itemId: z.uuid().optional(), mode: z.enum(['live', 'sample']),
       layout: z.enum(['guide', 'analysis', 'column']).optional(), illustration: z.boolean().optional(),
       goal: z.string().trim().max(160).optional(), replyStyle: wechatPreferences.shape.reply.optional(), audience: wechatPreferences.shape.audience.optional(),
       voice: wechatPreferences.shape.voice.optional(), column: wechatPreferences.shape.column.optional(),
       imageProvider: z.enum(['template', 'seedream', 'openai']).optional(), imageDirection: z.string().trim().max(90).optional(),
       imageModel: z.string().trim().max(120).regex(modelIdPattern).optional(),
+      contentStyle: v.contentStyleSchema.optional(),
+      enableTrendGate: z.boolean().optional(),
     }).strict().parse(request.body)
     const flow = wechatProject(request.query)
     const item = itemId ? editorialItems(store, flow.id).find(row => row.id === itemId) : undefined
@@ -695,6 +727,7 @@ export async function createApp(options: AppOptions) {
       replyStyle: replyStyle ?? defaults.reply, goal: goal || item?.angle.slice(0, 160) || '', layout: wechatLayout(layout), illustration: illustration ?? true,
       targetPlatform: 'wechat', imageProvider: mode === 'live' ? imageProvider ?? 'template' : 'template',
       ...(imageDirection && { imageDirection }), ...(mode === 'live' && imageProvider !== 'template' && imageModel && { imageModel }),
+      ...(contentStyle && { contentStyle }), ...(enableTrendGate !== undefined && { enableTrendGate }),
       ...(client && { account: client.label }), }
     const ongoing = !item && store.workflowRuns([flow.id], 20).find(run => run.mode === mode && !run.isolatedNode &&
       JSON.stringify(run.input) === JSON.stringify(input) && ['queued', 'running', 'approval'].includes(run.status) && !store.get('metadata', noteTrashKey(run.id)))
@@ -895,7 +928,7 @@ export async function createApp(options: AppOptions) {
     }
     const reuse = input.reuseRun && input.nodeId ? engine.replayInput(input.reuseRun, current.id, input.nodeId) : undefined
     const chosenInput = input.mode === 'sample' && !Object.keys(input.input).length ? current.sample ?? sampleInput(current.template) : input.input
-    if (version === null && input.nodeId && isXhsOperation(current.id)) current = xhsRuntimeWorkflow(store, current, current.id).flow
+    if (version === null && isXhsOperation(current.id)) current = xhsRuntimeWorkflow(store, current, current.id).flow
     const run = engine.start(current, { ...input, input: chosenInput, version, reuse })
     return reply.code(201).send(engine.detail(run.id))
   })
@@ -913,12 +946,12 @@ export async function createApp(options: AppOptions) {
     }
     const models = new Map<string, RunHistory['models'][number]>()
     const start = (page - 1) * 20
-    for (const run of store.history(since, mode, status)) {
+    for (const run of store.historySummaries(since, mode, status)) {
       if (!displayRun(run)) continue
-      const calls = runCalls(run)
+      const calls = run.calls
       if (history.count >= start && history.rows.length < 20) {
-        const { id, workflowId, name, version, mode, status, createdAt, updatedAt, crew } = run
-        history.rows.push({ id, workflowId, name, version, mode, status, createdAt, updatedAt, crew, usage: sumUsage(calls) })
+        const { id, workflowId, name, version, mode: runMode, status: runStatus, createdAt, updatedAt, crew } = run
+        history.rows.push({ id, workflowId, name, version, mode: runMode, status: runStatus, createdAt, updatedAt, crew, usage: sumUsage(calls) })
       }
       history.count++
       history.statuses[run.status] = (history.statuses[run.status] ?? 0) + 1
@@ -942,6 +975,106 @@ export async function createApp(options: AppOptions) {
     history.models = [...models.values()].sort((a, b) => (b.usage.amounts.total ?? 0) - (a.usage.amounts.total ?? 0))
     return history
   })
+
+  const creatorBrowserDirs = () => [
+    options.browserPublisher?.profileDirectory,
+    options.xhsBrowserPublisher?.profileDirectory,
+    options.platformBrowser?.directory,
+  ].filter((dir): dir is string => typeof dir === 'string' && dir.length > 0)
+
+  app.get('/api/policy', async request => {
+    const { project } = z.object({ project: z.string().max(80).optional() }).parse(request.query)
+    return {
+      global: readPolicy(store, 'global'),
+      current: readPolicy(store, project ?? 'global'),
+      projectId: project ?? 'global',
+      events: store.listPolicyEvents(30),
+    }
+  })
+  app.put<{ Params: Id }>('/api/policy/:id', async request => {
+    requireCredentialAccess(request.headers.host)
+    const projectId = z.string().trim().min(1).max(80).parse(request.params.id)
+    const saved = savePolicy(store, projectId, policySettingsInput.parse(request.body))
+    return { projectId, policy: saved, global: readPolicy(store, 'global') }
+  })
+
+  app.get('/api/research-tools', async () => probeResearchTools(store, creatorBrowserDirs(), false))
+  app.post('/api/research-tools/doctor', async request => {
+    requireCredentialAccess(request.headers.host)
+    return probeResearchTools(store, creatorBrowserDirs(), true)
+  })
+  app.post('/api/research-tools/test', async request => {
+    requireCredentialAccess(request.headers.host)
+    const { topic } = z.object({ topic: z.string().trim().min(1).max(80).default('AI 办公效率工具') }).parse(request.body ?? {})
+    const mode = connections().deepseek ? 'live' as const : 'sample' as const
+    const gate = await executeTrendGate(store, { topic, targetPlatform: 'xiaohongshu', mode })
+    const summary = `推荐=${gate.recommendation} · 信号=${gate.signal_strength} · 引擎=${gate.engine}${gate.degraded ? '（受控降级）' : '（原生直连）'}`
+    store.put('metadata', last30DaysSmokeKey, {
+      lastRunAt: Date.now(),
+      lastTopic: topic,
+      lastSuccess: true,
+      lastSummary: summary,
+    })
+    const overview = await probeResearchTools(store, creatorBrowserDirs(), true)
+    return { gate, overview }
+  })
+  app.post('/api/research-tools/debug', async request => {
+    requireCredentialAccess(request.headers.host)
+    const body = z.object({
+      topic: z.string().trim().min(1).max(120),
+      platform: z.enum(['xiaohongshu', 'wechat', 'bilibili', 'douyin', 'reddit', 'x', 'youtube', 'v2ex', 'github']).default('xiaohongshu'),
+      tool: z.enum(['both', 'last30days', 'agent-reach']).default('both'),
+      channels: z.array(z.string().max(40)).max(6).optional(),
+      minSignal: z.enum(['low', 'medium', 'high']).default('low'),
+      mode: z.enum(['live', 'sample']).optional(),
+    }).parse(request.body ?? {})
+    const startedAt = Date.now()
+    const runMode = body.mode ?? (connections().deepseek ? 'live' : 'sample')
+    const trendGate = body.tool !== 'agent-reach'
+      ? await executeTrendGate(store, {
+        topic: body.topic,
+        targetPlatform: body.platform,
+        mode: runMode,
+        minSignal: body.minSignal,
+      })
+      : undefined
+    const gapReader = body.tool !== 'last30days'
+      ? await executeGapReader(store, {
+        topic: body.topic,
+        targetPlatform: body.platform,
+        mode: runMode,
+        trendGate,
+        channels: body.channels?.length ? body.channels : [body.platform],
+      })
+      : undefined
+    if (trendGate) {
+      store.put('metadata', last30DaysSmokeKey, {
+        lastRunAt: Date.now(),
+        lastTopic: body.topic,
+        lastSuccess: true,
+        lastSummary: `[${body.platform}] 推荐=${trendGate.recommendation} · 信号=${trendGate.signal_strength} · 深读=${gapReader?.raw_evidence.length ?? 0}条`,
+      })
+    }
+    return {
+      topic: body.topic,
+      platform: body.platform,
+      mode: runMode,
+      trendGate,
+      gapReader,
+      elapsedMs: Date.now() - startedAt,
+    }
+  })
+
+  app.get('/api/observability/health', async () => {
+    const overview = await probeResearchTools(store, creatorBrowserDirs(), false)
+    return computeObservabilityHealth(store, overview.agentReach.isolationOk)
+  })
+  app.get<{ Params: Id }>('/api/runs/:id/receipts', async request => {
+    engine.detail(request.params.id)
+    return store.receiptsForRun(request.params.id)
+  })
+  app.get<{ Params: Id }>('/api/projects/:id/memory', async request =>
+    readProjectMemory(store, z.string().trim().min(1).max(80).parse(request.params.id)))
 
   app.get('/api/content-assets', async () => store.list<ContentAsset>('content-assets', 60).map(({ output, ...summary }) => summary))
   app.get<{ Params: Id }>('/api/runs/:id/xhs-followup', async request => {
@@ -1249,8 +1382,17 @@ export async function createApp(options: AppOptions) {
       const existing = store.get<string>('metadata', 'crew-start/' + plan.id)
       if (existing) return engine.detail(existing).run
       const graph = compileCrew(plan)
-      const result = engine.start(graph, { input: { brief: plan.brief }, mode: plan.mode, version: null, crew: {
-        title: plan.title, brief: plan.brief, planId: plan.id, usage: plan.usage,
+      const result = engine.start(graph, {
+        input: {
+          brief: plan.brief,
+          ...(plan.contentStyle && { contentStyle: plan.contentStyle }),
+          ...(plan.targetPlatform && { targetPlatform: plan.targetPlatform }),
+          ...(plan.enableTrendGate && { enableTrendGate: true, topic: plan.title }),
+        },
+        mode: plan.mode,
+        version: null,
+        crew: {
+          title: plan.title, brief: plan.brief, planId: plan.id, usage: plan.usage,
       } })
       store.put('metadata', 'crew-start/' + plan.id, result.id)
       return result
@@ -1319,22 +1461,15 @@ export async function createApp(options: AppOptions) {
   })
   app.get<{ Params: Id }>('/api/skills/:id/evidence', async request => {
     const result: { version: number; sample: number; live: number; checked: number; passed: number }[] = []
-    for (const run of store.history(0)) {
-      const matched = run.graph.nodes.filter(step => step.agent?.skills.some(item => item.id === request.params.id))
-      if (!matched.length) continue
-      const events = store.events(run.id).filter(event => event.phase === 'checks')
-      for (const step of matched) {
-        const skill = step.agent?.skills.find(item => item.id === request.params.id)
-        if (!skill) continue
-        for (const attempt of run.nodes[step.id]?.attempts ?? []) {
-          if (!attempt.output) continue
-          let row = result.find(item => item.version === skill.version)
-          if (!row) { row = { version: skill.version, sample: 0, live: 0, checked: 0, passed: 0 }; result.push(row) }
-          row[run.mode]++
-          const findings = events.findLast(event => event.nodeId === step.id &&
-            (event.attemptNumber ?? event.node?.attempts.at(-1)?.number) === attempt.number)?.output?.skillChecks
-          const match = Array.isArray(findings) ? findings.find(item => item && (item.skillId === skill.id || !item.skillId && item.skill === skill.name) && item.version === skill.version) : undefined
-          if (typeof match?.passed === 'boolean') { row.checked++; if (match.passed) row.passed++ }
+    for (const run of store.historySummaries(0)) {
+      for (const stat of run.skillStats) {
+        if (stat.id !== request.params.id) continue
+        let row = result.find(item => item.version === stat.version)
+        if (!row) { row = { version: stat.version, sample: 0, live: 0, checked: 0, passed: 0 }; result.push(row) }
+        row[run.mode]++
+        if (stat.checked) {
+          row.checked++
+          if (stat.passed) row.passed++
         }
       }
     }
@@ -1343,15 +1478,36 @@ export async function createApp(options: AppOptions) {
   app.post<{ Params: Id }>('/api/skills/:id/revise', async request => {
     const prior = store.get<Skill>('skills', request.params.id)
     if (!prior || prior.kind === 'guide') throw new v.AppError('找不到可优化的文档 Skill。', 404)
-    const { version, description, instructions, protocol } = v.skillRevision.parse(request.body)
+    const { version, description, instructions, protocol, icon, category } = v.skillRevision.parse(request.body)
     if (version !== prior.version) throw new v.AppError('已有新版，请重新打开后继续。', 409)
-    const revised = v.skill.parse({ ...prior, version: version + 1, description, instructions, protocol })
+    const revised = v.skill.parse({
+      ...prior,
+      version: version + 1,
+      description,
+      instructions,
+      protocol,
+      ...(icon && { icon }),
+      ...(category && { category }),
+    })
     store.transaction(() => {
       store.put('versions', `skill/${prior.id}/${prior.version}`, prior)
       store.put('skills', prior.id, revised)
       store.event()
     })
     return revised
+  })
+  app.post<{ Params: Id }>('/api/skills/:id/invoke', async request => {
+    const skill = store.get<Skill>('skills', request.params.id)
+    if (!skill) throw new v.AppError('找不到该 Skill。', 404)
+    const body = z.object({
+      prompt: z.string().trim().min(1).max(8000),
+      mode: z.enum(['live', 'sample']).optional(),
+      provider: z.enum(['deepseek', 'openai', 'seedream']).optional(),
+      contentStyle: v.contentStyleSchema.optional(),
+      targetPlatform: z.enum(['wechat', 'xiaohongshu', 'douyin', 'x', 'generic']).optional(),
+      generateImage: z.boolean().optional(),
+    }).parse(request.body)
+    return invokeSkillSandbox(store, artifactDirectory, skill, body)
   })
   app.post('/api/builder', async request => buildDraft(v.builderInput.parse(request.body), store))
   app.post<{ Params: Id }>('/api/builder/:id/apply', async (request, reply) =>
@@ -1392,7 +1548,7 @@ export async function createApp(options: AppOptions) {
     if (update.enabled && workflow(schedule.workflowId).archivedAt) throw new v.AppError('请先恢复已归档工作流。', 409)
     if (update.latest) schedule.version = workflow(schedule.workflowId).published ?? schedule.version
     if (update.enabled !== undefined) {
-      if (update.enabled && !schedule.enabled) schedule.nextAt = nextTrigger(schedule, Date.now())
+      if (update.enabled && !schedule.enabled) schedule.nextAt = nextScheduledAt(store, schedule.workflowId, schedule.id, schedule, Date.now())
       schedule.enabled = update.enabled
     }
     store.transaction(() => { store.put('schedules', schedule.id, schedule); store.event() })
@@ -1438,7 +1594,12 @@ export async function createApp(options: AppOptions) {
       ...flow, appearance: wechat.appearance, revision: (store.get<Workflow>('workflows', wechatOperationId)?.revision ?? wechat.revision) + 1,
     } : flow, 0)
   }
-  if (!store.get('workflows', xhsOperationId)) store.put('workflows', xhsOperationId, xhsOperationWorkflow([]), 0)
+  const existingXhs = store.get<Workflow>('workflows', xhsOperationId)
+  const uneditedEmptyXhs = existingXhs && existingXhs.revision === 1 && !existingXhs.published &&
+    existingXhs.graph.nodes.some(node => node.id === 'ig-writer' && (!node.agent?.skills.length || !node.contract))
+  if (!existingXhs || uneditedEmptyXhs) {
+    store.put('workflows', xhsOperationId, xhsOperationWorkflow(store.list<Skill>('skills', -1)), existingXhs?.updatedAt ?? 0)
+  }
   if (!store.get('workflows', xhsReviewId)) store.put('workflows', xhsReviewId, xhsReviewWorkflow(), 0)
   const replyWorkflow = store.get<Workflow>('workflows', xhsReplyId)
   if (!replyWorkflow) store.put('workflows', xhsReplyId, xhsReplyWorkflow(store.get<Skill>('skills', 'upstream-ig-human')), 0)
@@ -1455,6 +1616,7 @@ export async function createApp(options: AppOptions) {
   }
   seedWechatLayoutAgent(store)
   seedWorkbenchMethods(store)
+  seedEliteAssets(store)
   engine.resume()
   recoverPublishing(store)
   if (fresh && seedPreview) engine.start(templates[0], { input: customerInput, mode: 'sample', version: null })

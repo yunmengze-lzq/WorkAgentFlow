@@ -119,13 +119,25 @@ const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(valu
 export const normalizeNiche = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
 
 export function saveResearch(store: Store, input: z.infer<typeof researchInput>, rows: ResearchItem[], method: ResearchAsset['method'], queries?: string[], background: ResearchItem[] = []) {
-  const { items, top, candidates } = rankEvidence(rows.map(row => {
-    const url = canonicalContent(input.platform, row.url)
-    if (!url) throw new AppError('证据必须使用所选平台的公开内容链接，请展开原帖链接后再导入。')
+  const samePlatformRows: ResearchItem[] = []
+  const crossPlatformRows: ResearchItem[] = [...background]
+  for (const row of rows) {
     if (row.count !== undefined && !row.proof?.trim()) throw new AppError('有热度数值的内容必须写明数值的证据来源。')
-    return { ...row, url }
-  }))
-  const selected = top.length ? top : candidates.length ? candidates.slice(0, 10) : background
+    const canonical = canonicalContent(input.platform, row.url)
+    if (canonical) {
+      samePlatformRows.push({ ...row, url: canonical })
+      continue
+    }
+    const externalUrl = publicURL(row.url)
+    if (!externalUrl || /(?:^|\.)example\.(?:com|org|net)$|\.invalid$/i.test(externalUrl.hostname)) {
+      throw new AppError('证据必须使用可核对的公开 HTTPS 内容链接，请展开原帖链接后再导入。', 422)
+    }
+    if (!crossPlatformRows.some(existing => existing.url === externalUrl.href)) {
+      crossPlatformRows.push({ ...row, url: externalUrl.href })
+    }
+  }
+  const { items, top, candidates } = rankEvidence(samePlatformRows)
+  const selected = top.length ? top : candidates.length ? candidates.slice(0, 10) : crossPlatformRows
   const fingerprint = hash([input.platform, normalizeNiche(input.niche), input.metric,
     top.length, selected.map(({ url, title, observation, count, proof, date }) => ({ url, title, observation, count, proof, date }))])
   return store.transaction(() => {
@@ -135,7 +147,7 @@ export function saveResearch(store: Store, input: z.infer<typeof researchInput>,
     if (previous && !same(previous)) throw new AppError('新版本需要沿用原资产的平台、领域和热度口径。')
     const createdAt = Date.now()
     const asset: ResearchAsset = { id: randomUUID(), platform: input.platform, niche: input.niche, metric: input.metric, version: (latest?.version ?? 0) + 1,
-      ...(previous ? { previousId: previous.id } : {}), createdAt, method, ...(queries ? { queries } : {}), items, top, candidates, ...(background.length ? { background } : {}), fingerprint }
+      ...(previous ? { previousId: previous.id } : {}), createdAt, method, ...(queries ? { queries } : {}), items, top, candidates, ...(crossPlatformRows.length ? { background: crossPlatformRows } : {}), fingerprint }
     store.put('research-assets', asset.id, asset, createdAt)
     store.event()
     return asset
@@ -157,7 +169,7 @@ export function researchEvidence(asset: ResearchAsset) {
   return { researchAssetId: asset.id, niche: asset.niche, evidenceType: `${researchPlatforms[asset.platform].label} · ${type}`,
     coverage: { metric: researchMetrics[asset.metric], ranked: asset.top.length, observed: asset.items.length, candidates: asset.candidates.length, background: asset.background?.length ?? 0, method: asset.method },
     posts: asset.top.length ? asset.top.map((row, index) => ({ rank: index + 1, ...row })) : asset.candidates.slice(0, 10),
-    accounts: [], ...(asset.background?.length && !asset.top.length && !asset.candidates.length ? { webSources: asset.background } : {}) }
+    accounts: [], ...(asset.background?.length ? { webSources: asset.background } : {}) }
 }
 
 export async function prepareOperationResearch(store: Store, value: unknown, refresh: boolean) {

@@ -5,9 +5,15 @@ import { wechatOfficial, wechatPilot } from '../shared/wechatEditorial.ts'
 import { clean, publicURL, searchPublicWeb, searchTopic } from './instagramSources.ts'
 import type { Store } from './store.ts'
 
-const government = (host: string) => /(?:^|\.)(?:gov\.cn|ncss\.cn)$/.test(host)
-const productDocumentation = new Set(['support.apple.com', 'developer.apple.com', 'support.google.com', 'support.microsoft.com', 'learn.microsoft.com', 'developer.android.com'])
-export const editorialOfficialHost = (host: string) => government(host) || productDocumentation.has(host)
+const governmentOrAcademic = (host: string) =>
+  /(?:^|\.)(?:gov\.cn|ncss\.cn|edu\.cn|ac\.cn|org\.cn|gov|edu|int|who\.int|nih\.gov|arxiv\.org|nature\.com)$/i.test(host)
+const authoritativeDocumentation = new Set([
+  'support.apple.com', 'developer.apple.com', 'support.google.com', 'support.microsoft.com',
+  'learn.microsoft.com', 'developer.android.com', 'developer.mozilla.org', 'docs.python.org',
+  'nodejs.org', 'docs.github.com', 'www.w3.org', 'w3.org', 'www.xinhuanet.com', 'news.cn',
+  'www.people.com.cn', 'people.com.cn', 'pubmed.ncbi.nlm.nih.gov', 'www.ncbi.nlm.nih.gov',
+])
+export const editorialOfficialHost = (host: string) => governmentOrAcademic(host) || authoritativeDocumentation.has(host.toLowerCase())
 export const evidenceForWechat = (run: Run) => (attemptOf(run.nodes['wechat-research'])?.output?.evidence ?? []) as {
   id: number; kind: string; title: string; url: string; observation: string; date?: string
 }[]

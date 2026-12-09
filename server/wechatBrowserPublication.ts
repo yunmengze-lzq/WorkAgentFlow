@@ -69,13 +69,13 @@ async function verifyAccount(home: Page, article: Pick<Article, 'account'>) {
   }
 }
 
-export async function submitWechatArticle(home: Page, article: Article, progress: Progress, saveFirst = false): Promise<Result> {
+export async function submitWechatArticle(home: Page, article: Article, progress: Progress, saveFirst = false, onlyDraft = false): Promise<Result> {
   await verifyAccount(home, article)
-  return writeAndSubmit(home.context(), article, progress, home, saveFirst)
+  return writeAndSubmit(home.context(), article, progress, home, saveFirst || onlyDraft, onlyDraft)
 }
 
-export function resumeWechatArticle(context: BrowserContext, article: Article, progress: Progress) {
-  return writeAndSubmit(context, article, progress)
+export function resumeWechatArticle(context: BrowserContext, article: Article, progress: Progress, onlyDraft = false) {
+  return writeAndSubmit(context, article, progress, undefined, onlyDraft, onlyDraft)
 }
 
 async function openManagement(home: Page, label: '草稿箱' | '发表记录') {
@@ -161,7 +161,7 @@ export async function submitSavedWechatArticle(home: Page, article: Article, pro
   return clickEditorPublish(context, page, article, progress)
 }
 
-async function writeAndSubmit(context: BrowserContext, article: Article, progress: Progress, home?: Page, saveFirst = false): Promise<Result> {
+async function writeAndSubmit(context: BrowserContext, article: Article, progress: Progress, home?: Page, saveFirst = false, onlyDraft = false): Promise<Result> {
   const key = createHash('sha256').update(JSON.stringify([article.coverName, article.title, article.digest, article.html, article.inlineAnchor]))
     .update(article.cover).update(article.inline ?? '').digest('hex')
   const project = editors.get(context) ?? new Map<string, EditorState>()
@@ -296,12 +296,17 @@ async function writeAndSubmit(context: BrowserContext, article: Article, progres
       await digest.inputValue() !== article.digest || article.inline && await inlineImage.count() !== 1) {
     throw new AppError('提交前回读发现图文与审核稿不同。', 422)
   }
-  if (saveFirst && home) {
+  if (saveFirst && (home || onlyDraft)) {
     const save = await action(page.getByRole('button', { name: /^(保存为草稿|保存草稿)$/ }).filter({ visible: true }), '未找到「保存为草稿」按钮，已保留编辑器。')
-    progress('正在保存公众号草稿，保存后会从草稿箱核对。', 'draft-saving')
+    progress(onlyDraft ? '正在按只存草稿安全策略保存至公众号草稿箱。' : '正在保存公众号草稿，保存后会从草稿箱核对。', 'draft-saving')
     await save.click({ timeout: 8_000 })
+    if (onlyDraft) {
+      await visibleText(page, /^(?:草稿保存成功|保存成功|已保存)$/).first().waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {})
+      await page.bringToFront().catch(() => {})
+      return { attention: 'editor', message: '已按严格安全策略保存至公众号草稿箱，未触发自动发表。请由真人在公众号后台确认群发或发表。' }
+    }
     // A draft is only treated as saved when the same title appears in the draft box and its editor content matches.
-    if (page === home) throw new AppError('已请求保存。请从草稿箱核对并继续，工作台会沿用原稿。', 409)
+    if (!home || page === home) throw new AppError('已请求保存。请从草稿箱核对并继续，工作台会沿用原稿。', 409)
     await visibleText(page, /^(?:草稿保存成功|保存成功|已保存)$/).first().waitFor({ state: 'visible', timeout: 4_000 }).catch(() => {})
     await home.bringToFront()
     progress('已返回公众号后台，正在核对发表记录和草稿箱。')

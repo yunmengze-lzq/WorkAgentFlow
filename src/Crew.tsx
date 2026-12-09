@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, ClipboardCheck, Clock3, Copy, LockKeyhole, FileText, FolderOpen, GitFork, ListChecks, Plus, Send, UsersRound } from 'lucide-react'
 import { isXhsOperation, xhsOperationId } from '../shared/xiaohongshu.ts'
+import { CONTENT_STYLE_LIST, type ContentStyleId } from '../shared/contentStyles.ts'
 import { captainProfile, profileFor } from '../shared/personas.ts'
 import { attemptOf, phases, type Approval, type CrewPlan, type Data, type Graph, type RunDetail, type RunSummary, type SavedAgent, type Skill, type Workspace } from '../shared/workbench.ts'
 import { CrewStage } from './CrewStage.tsx'
@@ -41,8 +42,15 @@ export function Crew({ projectId, workspace, detail, currentRun, onRun, onHistor
   noteFilter: NoteFilter; onNoteFilter: (filter: NoteFilter) => void;
   platformRevision: number;
 }) {
-  const [members, setMembers] = useState<string[]>(defaultMembers)
+  const [members, setMembers] = useState<string[]>(() =>
+    workspace.agents.some(a => a.id === 'agent-trend-hunter')
+      ? ['agent-trend-hunter', 'agent-knowledge-writer', 'agent-chief-editor']
+      : defaultMembers,
+  )
   const [brief, setBrief] = useState('')
+  const [contentStyle, setContentStyle] = useState<ContentStyleId | ''>('')
+  const [enableTrendGate, setEnableTrendGate] = useState(true)
+  const [targetPlatform, setTargetPlatform] = useState<string>('xiaohongshu')
   const [provider, setProvider] = useState<'deepseek' | 'openai'>(workspace.connections.deepseek || !workspace.connections.openai ? 'deepseek' : 'openai')
   const [plan, setPlan] = useState<CrewPlan>()
   const [profileId, setProfileId] = useState<string>('digest')
@@ -135,7 +143,15 @@ export function Crew({ projectId, workspace, detail, currentRun, onRun, onHistor
   async function arrange(event: FormEvent) {
     event.preventDefault(); setLoading(true); setError(''); setPlan(undefined)
     try {
-      const value = await api<CrewPlan>('/crew/plan', 'POST', { brief, mode: 'live', provider, agentIds: members })
+      const value = await api<CrewPlan>('/crew/plan', 'POST', {
+        brief,
+        mode: 'live',
+        provider,
+        agentIds: members,
+        ...(contentStyle && { contentStyle }),
+        enableTrendGate,
+        ...(targetPlatform && { targetPlatform }),
+      })
       setPlan(value); setProfileId(value.assignments[0]?.agentId ?? members[0])
     } catch (cause) { setError(cause instanceof Error ? cause.message : '队长无法生成分工。') }
     finally { setLoading(false) }
@@ -265,7 +281,43 @@ export function Crew({ projectId, workspace, detail, currentRun, onRun, onHistor
       {!hasRun && !fixed ? <>
         <form ref={compose} className="crew-compose" onSubmit={arrange} hidden={!showCompose}>
           <div className="crew-compose-title"><Character flavor="captain" size="small"/><div><strong>把任务交给{captainProfile.name}</strong><small>先看分工，再确认开工。</small></div></div>
-          <label><span className="sr-only">任务目标</span><textarea placeholder="描述想交付的东西、用途和要求…" rows={3} value={brief} onChange={event => { setBrief(event.target.value); resetPlan() }} maxLength={6000} required/></label>
+          <label><span className="sr-only">任务目标</span><textarea placeholder="描述想交付的东西、用途和要求（例如：围绕近期打工人 AI 周报热点，写一篇带抽象玩梗风格的笔记与封面方案）…" rows={3} value={brief} onChange={event => { setBrief(event.target.value); resetPlan() }} maxLength={6000} required/></label>
+          <div className="row-actions" style={{ flexWrap: 'wrap', gap: 12, margin: '4px 0' }}>
+            <label className="inline-field">
+              内容风格
+              <select value={contentStyle} onChange={e => {
+                const nextStyle = e.target.value as ContentStyleId | ''
+                setContentStyle(nextStyle)
+                if (nextStyle === 'meme_abstract' || nextStyle === 'entertainment') {
+                  if (workspace.agents.some(a => a.id === 'agent-meme-entertainer') && !members.includes('agent-meme-entertainer')) {
+                    setMembers(['agent-trend-hunter', 'agent-meme-entertainer', 'agent-chief-editor'].filter(id => workspace.agents.some(a => a.id === id)))
+                  }
+                } else if (nextStyle === 'deep_dive') {
+                  if (workspace.agents.some(a => a.id === 'agent-deep-analyst') && !members.includes('agent-deep-analyst')) {
+                    setMembers(['agent-trend-hunter', 'agent-deep-analyst', 'agent-chief-editor'].filter(id => workspace.agents.some(a => a.id === id)))
+                  }
+                }
+                resetPlan()
+              }}>
+                <option value="">自动识别风格</option>
+                {CONTENT_STYLE_LIST.map(st => <option key={st.id} value={st.id}>{st.label}</option>)}
+              </select>
+            </label>
+            <label className="inline-field">
+              目标平台
+              <select value={targetPlatform} onChange={e => { setTargetPlatform(e.target.value); resetPlan() }}>
+                <option value="xiaohongshu">小红书</option>
+                <option value="wechat">微信公众号</option>
+                <option value="douyin">抖音短视频</option>
+                <option value="x">X / 短帖</option>
+                <option value="generic">跨平台通用</option>
+              </select>
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+              <input type="checkbox" checked={enableTrendGate} onChange={e => { setEnableTrendGate(e.target.checked); resetPlan() }}/>
+              前置采集近 30 天跨平台热点与评论（Last30Days + Agent-Reach）
+            </label>
+          </div>
           <div className="crew-compose-bar">
             <button type="button" className="button button--small" onClick={() => setRosterOpen(!rosterOpen)} aria-expanded={rosterOpen}><UsersRound size={14}/>选择成员</button>
             <label className="crew-mode"><span className="sr-only">队长模型</span><select value={provider} onChange={event => { setProvider(event.target.value as typeof provider); resetPlan() }}><option value="deepseek">DeepSeek · {workspace.connections.deepseek ? '已配置' : '未配置'}</option><option value="openai">OpenAI · {workspace.connections.openai ? '已配置' : '未配置'}</option></select></label>

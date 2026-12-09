@@ -6,6 +6,8 @@ import { attemptOf, type Data, type Run, type Skill } from '../shared/workbench.
 import { isWechatOperation } from '../shared/wechat.ts'
 import { wechatDraftClient, wechatNumericId, wechatWireId } from './platformAccounts.ts'
 import { textCompletion } from './providers.ts'
+import { readPolicy } from './policyGuard.ts'
+import { humanDelay } from './realBrowser.ts'
 import type { Store } from './store.ts'
 import { AppError } from './validation.ts'
 import type { wechatDrafts } from './wechatDrafts.ts'
@@ -165,6 +167,8 @@ export function wechatFollowup(store: Store, drafts: ReturnType<typeof wechatDra
       const token = await client.access()
       const current = await fetchComments(run, client, publication, { ids: new Set(batch.map(row => row.id)), token })
       if (!current.commentMessage?.startsWith('本次读取')) throw new AppError('发送前未能核对选中的留言。' + (current.commentMessage ?? ''), 409)
+      const policy = readPolicy(store, run.workflowId)
+      let sentCount = 0
       for (const { row, approved } of selected) {
         const latest = current.comments.find(comment => comment.id === row!.id)
         if (latest?.status === 'confirmed') continue
@@ -172,10 +176,15 @@ export function wechatFollowup(store: Store, drafts: ReturnType<typeof wechatDra
           updateComment(run, row!, { status: 'failed', message: '原留言已变更或未能核对，未发送回复。' })
           break
         }
+        if (sentCount > 0 && policy.commentIntervalSeconds > 0) {
+          const minDelay = Math.min(Math.max(policy.commentIntervalSeconds * 1000, 400), 4000)
+          await humanDelay(minDelay, minDelay + 1200)
+        }
         updateComment(run, row!, { approved, status: 'sending', message: undefined }, '工作台正在集中发送已审回复。')
         try {
           const result = await client.call('/cgi-bin/comment/reply/add', token, { ...body, user_comment_id: wechatWireId(row!.id), content: approved })
           if (result.errcode !== 0) throw new AppError('回复已提交，平台未返回明确结果。', 502)
+          sentCount++
           updateComment(run, row!, { status: 'submitted', message: '公众号已收件，将在下次同步时核对。' })
         } catch (cause) {
           updateComment(run, row!, { status: cause instanceof AppError && cause.status < 500 ? 'failed' : 'unknown', message: message(cause) })

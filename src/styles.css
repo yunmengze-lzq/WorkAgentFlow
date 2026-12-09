@@ -265,6 +265,7 @@ summary { cursor: pointer; }
 .status--failed, .status--interrupted, .status--rejected { color: var(--error); background: var(--error-bg); }
 .status--running { color: var(--run); background: var(--run-bg); }
 .status--queued { color: var(--violet); background: var(--violet-bg); }
+.status--halted { color: var(--approval); background: var(--approval-bg); }
 .status--skipped { color: var(--muted); background: var(--surface-strong); }
 
 .timeline { min-height: 46px; flex: 0 0 166px; min-width: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--surface); }
@@ -326,9 +327,11 @@ summary { cursor: pointer; }
 .inspector-footer .button svg:last-child { margin-left: auto; }
 .configuration fieldset, .form-stack, .config-group { display: grid; gap: 12px; }
 .configuration > .stack { margin-top: 12px; }
-label:not(.search-field) { display: grid; gap: 4px; text-align: left; font-size: 12px; font-weight: 600; min-width: 0; }
+label:not(.search-field):not(.inline-field):not(.check-row) { display: grid; gap: 4px; text-align: left; font-size: 12px; font-weight: 600; min-width: 0; }
 input:not([type=checkbox]), textarea, select { max-width: 100%; min-width: 0; }
-label input:not([type=checkbox]), textarea, select { width: 100%; min-height: 35px; padding: 8px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
+label:not(.search-field) input:not([type=checkbox]):not([type=radio]):not([type=file]), .row-actions > input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select { width: 100%; min-height: 35px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
+.row-actions > input:not([type=checkbox]):not([type=radio]):not([type=file]), .row-actions > select, label.inline-field > input:not([type=checkbox]):not([type=radio]):not([type=file]), label.inline-field > select { width: auto; }
+label.inline-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 textarea { resize: vertical; }
 label.check-row { display: flex; align-items: center; gap: 8px; font-weight: 540; }
 input[type=checkbox] { accent-color: var(--brand); }

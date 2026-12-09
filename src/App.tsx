@@ -8,6 +8,7 @@ import { attemptOf, newStep, type Approval, type Data, type Graph, type Link, ty
 import { XiaohongshuDesk } from './XiaohongshuDesk.tsx'
 import { PlatformAccounts } from './PlatformAccounts.tsx'
 import { SocialPlatforms } from './SocialPlatforms.tsx'
+import { ResearchTools } from './ResearchTools.tsx'
 import { ResearchLibrary } from './ResearchLibrary.tsx'
 import type { ResearchAsset } from '../shared/research.ts'
 import { AgentEditor } from './AgentEditor.tsx'
@@ -33,7 +34,7 @@ import { Badge, Empty, Mark } from './visual.tsx'
 import { Dialog, Library, MobileNavigation, Sidebar, Timeline } from './WorkspaceViews.tsx'
 
 type Screen = 'crew' | 'canvas' | 'agents' | 'skills' | 'inbox' | 'runs' | 'flows'
-type Modal = 'xiaohongshu' | 'data-sources' | 'platforms' | 'research' | 'run' | 'link' | 'builder' | 'skill-import' | 'connections' | 'schedules' | 'import' | 'new' | 'pending' | 'skill-detail' | 'rename' | 'export' | 'agent-profile' | 'skill-editor'
+type Modal = 'xiaohongshu' | 'data-sources' | 'platforms' | 'research-tools' | 'research' | 'run' | 'link' | 'builder' | 'skill-import' | 'connections' | 'schedules' | 'import' | 'new' | 'pending' | 'skill-detail' | 'rename' | 'export' | 'agent-profile' | 'skill-editor'
 type Theme = 'light' | 'dark' | 'system'
 const Canvas = lazy(() => import('./Canvas.tsx').then(module => ({ default: module.Canvas })))
 const design = import.meta.env.DEV ? new URLSearchParams(location.search).get('design') : null
@@ -282,6 +283,46 @@ export function App() {
     if (asset) { item.name = asset.name; item.description = asset.description; item.agent = structuredClone(asset.config) }
     changeGraph({ ...draft.graph, nodes: [...draft.graph.nodes, item] }); setEdit(); setSelected(item.id)
   }
+  function addResearchPreset(preset: 'trend-gate' | 'gap-reader') {
+    if (!draft) return
+    const last = draft.graph.nodes.at(-1)
+    const position = { x: last ? last.position.x + 65 : 0, y: last ? last.position.y + 130 : 0 }
+    const item: Step = preset === 'trend-gate'
+      ? {
+        id: crypto.randomUUID(),
+        kind: 'output',
+        name: '趋势闸门',
+        description: '调用 Last30Days 评估近 30 天跨平台趋势信号，输出结构化 trend_gate（skip 时优雅终止）。',
+        position,
+        sampleTask: 'trend-gate',
+        contract: {
+          id: 'trend-gate-contract',
+          platform: 'generic',
+          validators: ['trend-gate'],
+          maxRetries: 1,
+          onExhausted: 'block',
+          minSignal: 'low',
+          trendEngine: 'auto',
+        },
+      }
+      : {
+        id: crypto.randomUUID(),
+        kind: 'output',
+        name: '缺口深读',
+        description: '按趋势缺口条件调用 Agent-Reach 补采小红书/B站/微信等一手正文与评论，输出 raw_evidence。',
+        position,
+        sampleTask: 'gap-reader',
+        contract: {
+          id: 'gap-reader-contract',
+          platform: 'generic',
+          validators: ['raw-evidence'],
+          maxRetries: 1,
+          onExhausted: 'block',
+          channels: ['xiaohongshu', 'bilibili'],
+        },
+      }
+    changeGraph({ ...draft.graph, nodes: [...draft.graph.nodes, item] }); setEdit(); setSelected(item.id)
+  }
   function attachSkill(id: string, skill: Skill) {
     if (skill.kind === 'guide') return
     if (!draft) return
@@ -509,7 +550,7 @@ export function App() {
         </div>
         <main className={`workspace ${inspectorOpen ? '' : 'workspace--wide'} ${sidebarOpen ? '' : 'workspace--sidebar-hidden'}`}>
           {sidebarOpen && <Sidebar flows={workspace.flows} workflow={draftFlow} selectedRun={runOnCanvas} runs={workspace.runs} selectRun={selectRun}
-            onSelect={id => void selectWorkflow(id).catch(handleError)} onAdd={editable ? addStep : undefined} onNew={() => setModal('new')} onLink={editable ? () => setModal('link') : undefined} onBuild={() => { setBuilderOperations(false); setModal('builder') }} agents={workspace.agents} skills={workspace.skills}/>}
+            onSelect={id => void selectWorkflow(id).catch(handleError)} onAdd={editable ? addStep : undefined} onAddPreset={editable ? addResearchPreset : undefined} onNew={() => setModal('new')} onLink={editable ? () => setModal('link') : undefined} onBuild={() => { setBuilderOperations(false); setModal('builder') }} agents={workspace.agents} skills={workspace.skills}/>}
           <div className="work-area">
             <div className="canvas-header"><div><button className="icon-button" aria-label={sidebarOpen ? '收起工作流目录' : '打开工作流目录'} title={sidebarOpen ? '收起工作流目录' : '打开工作流目录'} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>{sidebarOpen ? <PanelLeftClose size={16}/> : <PanelLeftOpen size={16}/>}</button><GitBranch size={16}/><strong>{editable ? '编辑工作流' : runOnCanvas ? '执行视图' : draftFlow.archivedAt ? '归档预览' : '执行视图'}</strong>{runOnCanvas && <span className="view-tag">{runOnCanvas.mode === 'sample' ? '样例运行' : `运行 ${runOnCanvas.id.slice(0, 7)}`}</span>}</div>
               <div>{editable && currentGraph.nodes.length > 1 && <button className="button button--small" onClick={() => {
@@ -595,17 +636,19 @@ export function App() {
         inform('Skill 已导入')
       }
     }}/>}
-    {(modal === 'connections' || modal === 'platforms' || modal === 'data-sources') && <Dialog title="工作台设置" onClose={() => setModal(undefined)} wide>
+    {(modal === 'connections' || modal === 'platforms' || modal === 'research-tools' || modal === 'data-sources') && <Dialog title="工作台设置" onClose={() => setModal(undefined)} wide>
       <div className="settings-tabs" aria-label="设置分类">
         <button className="button" aria-pressed={modal === 'connections'} onClick={() => setModal('connections')}>模型接入</button>
         <button className="button" aria-pressed={modal === 'platforms'} onClick={() => { setFocusXhs(false); setFocusWechat(false); setModal('platforms') }}>平台接入</button>
+        <button className="button" aria-pressed={modal === 'research-tools'} onClick={() => setModal('research-tools')}>研究与风控</button>
         <button className="button" aria-pressed={modal === 'data-sources'} onClick={() => setModal('data-sources')}>数据来源</button>
       </div>
       {modal === 'connections' && <Connections values={workspace.connections} onSaved={loadWorkspace}/>}
       {modal === 'platforms' && <><PlatformAccounts onlyWechat={focusWechat && !focusXhs} onlyXhs={focusXhs}
         xhsProject={activeProject && (activeProject === xhsOperationId || activeProject.startsWith('xhs-project-')) ? activeProject : undefined}
         auth={initial<string>('auth', '')} onWechatSaved={() => setPlatformRevision(value => value + 1)}/>
-        {!(focusWechat || focusXhs) && <SocialPlatforms onSaved={loadWorkspace}/>}</>}
+        {!(focusWechat || focusXhs) && <><SocialPlatforms onSaved={loadWorkspace}/><ResearchTools projectId={activeProject}/></>}</>}
+      {modal === 'research-tools' && <ResearchTools projectId={activeProject}/>}
       {modal === 'data-sources' && <div className="connections-list">
         <section className="connection-card"><h3>公开网页搜索</h3><p>自动运营会按领域搜集公开候选。带可比较指标的内容进入排名，结果会保存到团队资产。</p>
           <div className="row-actions"><span>{workspace.connections.deepseek ? 'DeepSeek 已配置' : '需要配置 DeepSeek'}</span><button className="button button--small" onClick={() => setModal('connections')}>配置搜索所用密钥</button></div></section>

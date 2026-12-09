@@ -1,4 +1,4 @@
-import { agentDefaults, type Data, type Skill, type Workflow } from './workbench.ts'
+import { agentDefaults, type Data, type Skill, type Step, type Workflow } from './workbench.ts'
 import { instagramWorkflow } from './instagram.ts'
 
 export const xhsOperationId = 'xhs-account-operation'
@@ -65,9 +65,39 @@ export function xhsOperationWorkflow(skills: Skill[]) {
     'ig-approve': ['审核笔记与配图', '确认后在小红书创作后台发布。'],
     'ig-package': ['保存发布稿', '保留审核后的成品与发布登记。'],
   }
+  const slotSkills: Record<string, string[]> = {
+    'ig-research': ['xhs-method-research'],
+    'ig-writer': ['xhs-method-writing'],
+    'ig-design': ['xhs-method-design', 'image-prompt-method', 'image-edit-method'],
+  }
+  const slotContracts: Record<string, Step['contract']> = {
+    'ig-writer': {
+      id: 'xhs-copy-gate',
+      platform: 'xiaohongshu',
+      validators: ['cn-ai-score'],
+      maxRetries: 2,
+      onExhausted: 'block',
+      aiScoreThreshold: 35,
+    },
+    'ig-design': {
+      id: 'xhs-deck-contract',
+      platform: 'xiaohongshu',
+      validators: ['social-deck'],
+      maxRetries: 2,
+      onExhausted: 'block',
+    },
+  }
   const nodes = base.graph.nodes.filter(step => step.id !== 'ig-community').map(step => {
     const [name, description] = labels[step.id]
-    return { ...step, name, description, ...(step.agent ? { agent: { ...step.agent, role: name, skills: [], instructions: description } } : {}) }
+    const bound = (slotSkills[step.id] ?? []).flatMap(id => {
+      const found = skills.find(skill => skill.id === id && skill.kind !== 'guide')
+      return found ? [found] : []
+    })
+    return {
+      ...step, name, description,
+      ...(slotContracts[step.id] ? { contract: slotContracts[step.id] } : {}),
+      ...(step.agent ? { agent: { ...step.agent, role: name, skills: bound, instructions: description } } : {}),
+    }
   })
   return { ...base, id: xhsOperationId, name: '小红书账号运营', description: '一次启动，完成公开调研、图文和审核。实际发布后在原记录继续回复和复盘。',
     sample: xhsOperationInput(undefined, true), graph: { nodes, edges: base.graph.edges.filter(edge => edge.from !== 'ig-community' && edge.to !== 'ig-community') } }

@@ -1,5 +1,9 @@
 import { ArrowDownToLine, ArrowRight, BookOpen, Check, Clock3, GitBranch, KeyRound, Play, Sparkles, Upload } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
+import { SKILL_CATEGORIES, SKILL_ICON_LABELS, resolveSkillPresentation, type SkillCategoryId, type SkillIconId } from '../shared/skillIcons.ts'
+import { SkillIconView } from './SkillIconView.tsx'
+
+const SkillPlayground = lazy(() => import('./SkillPlayground.tsx').then(m => ({ default: m.SkillPlayground })))
 import { modelSlot, modelIdPattern, type ModelSlot } from '../shared/modelCatalog.ts'
 import { ModelPicker } from './ModelPicker.tsx'
 import { researchPlatforms, type ResearchAsset } from '../shared/research.ts'
@@ -314,9 +318,29 @@ export function SkillDetail({ skill, agents, steps, onAgent, onBind, onClose, on
 }) {
   const [step, setStep] = useState(steps[0]?.id ?? '')
   const [agentId, setAgentId] = useState('')
+  const [tab, setTab] = useState<'doc' | 'playground'>('doc')
   const agent = agents.find(item => item.id === agentId)
+  const presentation = resolveSkillPresentation(skill)
   return <Dialog title={skill.name} detail={skill.description} onClose={onClose} wide>
-    <div className="stack"><p className="muted">{skill.kind === 'guide' ? '工具指南' : '文档 Skill'} · 版本 {skill.version}{skill.license ? ` · ${skill.license}` : ''}</p>
+    <div className="stack">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <SkillIconView skill={skill} size="large"/>
+          <div>
+            <span className="view-tag" style={{ color: presentation.accentColor }}>{presentation.categoryLabel}</span>
+            <small className="muted" style={{ marginLeft: 8 }}>{skill.kind === 'guide' ? '工具指南' : '可执行文档 Skill'} · v{skill.version}{skill.license ? ` · ${skill.license}` : ''}</small>
+          </div>
+        </div>
+        <div className="settings-tabs" aria-label="Skill 详情页签">
+          <button type="button" className="button button--small" aria-pressed={tab === 'doc'} onClick={() => setTab('doc')}>文档与绑定</button>
+          <button type="button" className="button button--small" aria-pressed={tab === 'playground'} onClick={() => setTab('playground')}>显式调用验证</button>
+        </div>
+      </div>
+      {tab === 'playground' ? (
+        <Suspense fallback={<p className="muted">正在加载 Skill 验证沙盒…</p>}>
+          <SkillPlayground skill={skill}/>
+        </Suspense>
+      ) : <>
       <SkillAnalysis skill={skill}/>
       <SkillAssessment key={skill.id + skill.version} skill={skill} onRevised={onRevised}/>
       {skill.upstream && <p className="muted skill-origin">{skill.upstream.repository} · {skill.upstream.path}{skill.revision && ` · ${skill.revision.slice(0, 10)}`}</p>}
@@ -336,6 +360,7 @@ export function SkillDetail({ skill, agents, steps, onAgent, onBind, onClose, on
         </select></label><button className="button" disabled={!agent} onClick={() => { if (agent) onAgent(agent) }}>打开档案确认</button></div>
       </div>}
       {skill.kind !== 'guide' && !!steps.length && <div className="form-row"><label>绑定到当前工作流节点<select value={step} onChange={event => setStep(event.target.value)}>{steps.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}</select></label><button className="button" onClick={() => onBind(step)}>添加到工作流草稿</button></div>}
+      </>}
     </div>
   </Dialog>
 }
@@ -348,7 +373,10 @@ export function downloadJson(data: unknown, name: string) {
 }
 
 export function SkillEditor({ onClose, onSaved }: { onClose: () => void; onSaved: () => Promise<void> }) {
-  const [form, setForm] = useState({ name: '', description: '', instructions: '', input: '', output: '', checks: '', share: false })
+  const [form, setForm] = useState<{
+    name: string; description: string; instructions: string; input: string; output: string; checks: string; share: boolean;
+    icon: SkillIconId; category: SkillCategoryId
+  }>({ name: '', description: '', instructions: '', input: '', output: '', checks: '', share: false, icon: 'sparkles', category: 'writing' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const change = <K extends keyof typeof form>(name: K, value: typeof form[K]) => setForm(current => ({ ...current, [name]: value }))
@@ -360,6 +388,7 @@ export function SkillEditor({ onClose, onSaved }: { onClose: () => void; onSaved
       if (checks.length > 6 || checks.some(line => line.length > 150)) throw new Error('最多添加六条短检查项。')
       await api('/skills', 'POST', {
         id: crypto.randomUUID(), version: 1, name: form.name.trim(), description: form.description,
+        icon: form.icon, category: form.category,
         instructions: form.instructions.trim(), references: [], share: form.share,
         protocol: { input: form.input, output: form.output, checks },
       })
@@ -367,10 +396,18 @@ export function SkillEditor({ onClose, onSaved }: { onClose: () => void; onSaved
     } catch (cause) { setError(cause instanceof Error ? cause.message : '无法保存 Skill。') }
     finally { setBusy(false) }
   }
-  return <Dialog title="创建 Skill" detail="写清它怎么做事、需要的输入，以及应该交付什么。" onClose={onClose} wide>
+  return <Dialog title="创建 Skill" detail="设定专属图标、分类、执行方法及交付验收契约。" onClose={onClose} wide>
     <form className="form-stack" onSubmit={submit}>
-      <div className="form-row"><label>Skill 名称<input required value={form.name} maxLength={100} onChange={event => change('name', event.target.value)}/></label>
+      <div className="form-row"><label>Skill 名称<input required value={form.name} maxLength={100} placeholder="例如：风格语态 · 冷幽默行业吐槽" onChange={event => change('name', event.target.value)}/></label>
         <label>用途说明<input value={form.description} maxLength={1024} onChange={event => change('description', event.target.value)}/></label></div>
+      <div className="form-row">
+        <label>所属分类<select value={form.category} onChange={event => change('category', event.target.value as SkillCategoryId)}>
+          {(Object.entries(SKILL_CATEGORIES) as [SkillCategoryId, { label: string }][]).filter(([k]) => k !== 'guide').map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select></label>
+        <label>专属图标<select value={form.icon} onChange={event => change('icon', event.target.value as SkillIconId)}>
+          {(Object.entries(SKILL_ICON_LABELS) as [SkillIconId, string][]).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select></label>
+      </div>
       <label>执行指令<textarea rows={4} required value={form.instructions} onChange={event => change('instructions', event.target.value)}/></label>
       <div className="form-row"><label>期望输入<input value={form.input} maxLength={300} onChange={event => change('input', event.target.value)}/></label>
         <label>应交付的产物<input value={form.output} maxLength={300} onChange={event => change('output', event.target.value)}/></label></div>

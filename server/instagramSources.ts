@@ -29,7 +29,7 @@ export function searchTopic(niche: string) {
   return Array.from(niche.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || niche.trim()).slice(0, 80).join('')
 }
 
-export async function searchPublicWeb(queries: string[]) {
+export async function searchPublicWeb(queries: string[], needContent = false) {
   const key = modelKey('deepseek')
   if (!key) throw new AppError('自动调研需要 DeepSeek，请先在「模型接入」保存密钥，或改用手动导入。', 422)
   return Promise.all(queries.map(async query => {
@@ -37,7 +37,7 @@ export async function searchPublicWeb(queries: string[]) {
     try {
       response = await fetch(searchURL, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000),
         headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, count: 25, need_content: false }) })
+        body: JSON.stringify({ query, count: 25, need_content: needContent }) })
     } catch { throw new AppError('DeepSeek 公开搜索连接失败或超时。', 502) }
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined)

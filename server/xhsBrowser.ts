@@ -1,5 +1,6 @@
 import type { Page } from 'playwright'
 import type { XhsMetric } from '../shared/xiaohongshu.ts'
+import { humanDelay } from './realBrowser.ts'
 import { AppError } from './validation.ts'
 import { xhsNoteLink } from './xhsReceipt.ts'
 
@@ -79,13 +80,21 @@ function xhsDisclosure(page: Page) {
 
 const sameCaption = (actual: string, expected: string) => actual.replace(/\s+/g, '') === expected.replace(/\s+/g, '')
 
-export async function fillXhsCaption(page: Page, caption: string) {
+export async function fillXhsCaption(page: Page, caption: string, fastMode = false) {
   const body = page.locator(xhsRecipe.body).filter({ visible: true })
+  await body.click({ timeout: 5000 }).catch(() => {})
   await body.fill('')
+  await humanDelay(60, 160, fastMode)
   const lines = caption.replace(/\r\n?/g, '\n').split('\n')
   for (const [index, line] of lines.entries()) {
-    if (index) await page.keyboard.press('Enter')
-    if (line) await page.keyboard.insertText(line)
+    if (index) {
+      await page.keyboard.press('Enter')
+      await humanDelay(35, 95, fastMode)
+    }
+    if (line) {
+      await page.keyboard.insertText(line)
+      await humanDelay(45, 130, fastMode)
+    }
   }
   if (!sameCaption(await body.innerText(), caption)) throw new AppError('小红书编辑器中的正文与审核稿不同，尚未提交。', 422)
 }
@@ -99,6 +108,18 @@ export async function verifyXhsEditor(page: Page, note: { title: string; caption
   if (declaration === 'original' && aiShown) throw new AppError('编辑器仍显示 AI 声明，请先核对稿件来源。', 422)
   if (declaration === 'ai' && (await page.getByText('添加内容类型声明', { exact: true }).filter({ visible: true }).count() || !aiShown)) {
     throw new AppError('核对时，编辑页没有显示已保存的 AI 内容声明，尚未提交。', 422)
+  }
+}
+
+export async function readyXhsFillOnly(page: Page) {
+  // Verify the publish footer is rendered and enabled without opening a CDP session or probing AXTree.
+  const host = page.locator('.publish-page-content xhs-publish-btn[submit-text="发布"][save-text="暂存离开"]')
+  await host.waitFor({ state: 'visible', timeout: 18_000 }).catch(() => {
+    throw new AppError('编辑器未显示底部「暂存离开 / 发布」操作区。', 422)
+  })
+  const box = await host.boundingBox()
+  if (!box || await host.getAttribute('submit-disabled') !== 'false' || await host.getAttribute('submit-loading') !== 'false') {
+    throw new AppError('底部「发布」仍不可用，请等图片上传完成。', 422)
   }
 }
 

@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, type BrowserContext, type Page } from 'playwright'
 import { browserPlatformLinks, type BrowserPlatform, type PlatformBrowserStatus } from '../shared/platformAccounts.ts'
+import { stealthLaunchOptions } from './realBrowser.ts'
 import { AppError } from './validation.ts'
 
 const hosts: Record<BrowserPlatform, string[]> = {
@@ -82,8 +83,8 @@ export function platformBrowser(platform: BrowserPlatform, options?: PlatformBro
     context ??= (async () => {
       await mkdir(options.directory, { recursive: true, mode: 0o700 })
       const session = await chromium.launchPersistentContext(options.directory, {
-        channel: options.channel, headless: false, chromiumSandbox: true,
-        acceptDownloads: false, timeout: 12_000, args: ['--restore-last-session'],
+        ...stealthLaunchOptions({ channel: options.channel, headless: false, restoreSession: true }),
+        timeout: 12_000,
       })
       session.once('close', () => { context = undefined; tab = undefined })
       return session

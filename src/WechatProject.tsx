@@ -4,6 +4,7 @@ import type { Approval, Data, Provider, Run, RunDetail, RunEvent, Skill } from '
 import type { PlatformBrowserStatus } from '../shared/platformAccounts.ts'
 import { attemptOf, providers } from '../shared/workbench.ts'
 import { wechatLayout, wechatLayouts, wechatThemeNames, type WechatPreferences, type WechatLayout } from '../shared/wechatEditorial.ts'
+import { CONTENT_STYLE_LIST, type ContentStyleId } from '../shared/contentStyles.ts'
 import { ModelPicker } from './ModelPicker.tsx'
 import { api } from './api.ts'
 import { WechatDraft } from './WechatDraft.tsx'
@@ -62,6 +63,8 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
   const [topic, setTopic] = useState('')
   const [selected, setSelected] = useState<EditorialItem>()
   const [layout, setLayout] = useState<WechatLayout>('guide')
+  const [contentStyle, setContentStyle] = useState<ContentStyleId | ''>('')
+  const [enableTrendGate, setEnableTrendGate] = useState(true)
   const [data, setData] = useState<ProjectSettings>()
   const [revision, setRevision] = useState(0)
   const [browserStatus, setBrowserStatus] = useState<PlatformBrowserStatus['state']>()
@@ -88,7 +91,10 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
       onRun(await api<RunDetail>('/wechat/start?project=' + encodeURIComponent(id), 'POST', {
         mode: 'live', topic: topic.trim(), itemId: selected?.id, layout, illustration,
         goal: fields.get('goal') || selected?.angle.slice(0, 160) || '', imageProvider, imageDirection: fields.get('imageDirection') ?? '',
-        imageModel: imageModel.trim() || undefined }))
+        imageModel: imageModel.trim() || undefined,
+        ...(contentStyle && { contentStyle }),
+        enableTrendGate,
+      }))
       setComposer(false)
       setRevision(value => value + 1)
     } catch (cause) { setError((cause as Error).message) }
@@ -110,6 +116,16 @@ export function WechatStart({ id, notes, onOpen, onRun, onPlatforms, onModels, c
         {!selected && <label>这篇想写什么？<input value={topic} required minLength={2} maxLength={120}
           onChange={event => setTopic(event.target.value)} placeholder="填写文章选题"/></label>}
         <label>本篇目标<input key={selected?.id ?? 'new'} name="goal" maxLength={160} defaultValue={selected?.angle.slice(0, 160)}/></label>
+        <label>文风语态（联动文案去 AI 味与封面导演美学）
+          <select value={contentStyle} onChange={e => setContentStyle(e.target.value as ContentStyleId | '')}>
+            <option value="">跟随账号默认口吻</option>
+            {CONTENT_STYLE_LIST.map(st => <option key={st.id} value={st.id}>{st.label} — {st.summary}</option>)}
+          </select>
+        </label>
+        <label className="wechat-illustration">
+          <input type="checkbox" checked={enableTrendGate} onChange={e => setEnableTrendGate(e.target.checked)}/>
+          启用近 30 天跨平台热点与深读补采（Last30Days + Agent-Reach 争议簇与读者高频痛点）
+        </label>
       </div>
       <fieldset className="wechat-layout-picker">
         <legend><Layers3 size={16}/>文章版式</legend>

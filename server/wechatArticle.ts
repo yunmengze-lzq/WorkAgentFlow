@@ -14,7 +14,7 @@ const layoutPlan = z.object({
   edition: z.literal('gzh-components').optional(),
   lead: z.literal(0).optional(),
   emphasis: z.array(z.object({ block: z.number().int().nonnegative(), phrase: z.string().trim().min(2).max(26) })).max(18).optional(),
-  accents: z.array(z.object({ block: z.number().int().nonnegative(), kind: z.enum(['takeaway', 'warning']) })).max(2).optional(),
+  accents: z.array(z.object({ block: z.number().int().nonnegative(), kind: z.enum(['takeaway', 'warning', 'stat']) })).max(3).optional(),
   citations: z.array(z.object({ block: z.number().int().nonnegative(), source: z.number().int().positive(),
     phrase: z.string().trim().min(3).max(42) })).max(8).optional(),
   navigation: z.boolean().optional(),

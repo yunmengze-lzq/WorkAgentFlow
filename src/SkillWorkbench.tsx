@@ -4,6 +4,7 @@ import type { Discovery } from '../server/discovery.ts'
 import { assessSkill } from '../shared/skillQuality.ts'
 import { skillSources } from '../shared/skillSources.ts'
 import { catalogAnalysis, catalogKind, catalogTitle } from '../shared/skillSummary.ts'
+import { SKILL_CATEGORIES, SKILL_ICON_LABELS, resolveSkillPresentation, type SkillCategoryId, type SkillIconId } from '../shared/skillIcons.ts'
 import { SkillAnalysis } from './SkillAnalysis.tsx'
 import type { Skill, Workspace } from '../shared/workbench.ts'
 import { api } from './api.ts'
@@ -151,6 +152,14 @@ export function SkillAssessment({ skill, onRevised }: { skill: Skill; onRevised:
           setDraft(undefined); onRevised(revised)
         } catch (cause) { setError(cause instanceof Error ? cause.message : '保存失败。') } finally { setBusy(false) }
       }}>
+        <div className="form-row">
+          <label>所属分类<select value={draft.category ?? resolveSkillPresentation(draft).category} onChange={event => setDraft({ ...draft, category: event.target.value as SkillCategoryId })}>
+            {(Object.entries(SKILL_CATEGORIES) as [SkillCategoryId, { label: string }][]).filter(([k]) => k !== 'guide').map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select></label>
+          <label>专属图标<select value={draft.icon ?? resolveSkillPresentation(draft).icon} onChange={event => setDraft({ ...draft, icon: event.target.value as SkillIconId })}>
+            {(Object.entries(SKILL_ICON_LABELS) as [SkillIconId, string][]).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </select></label>
+        </div>
         <label>功能摘要<input value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })}/></label>
         <label>输入要求<input value={protocol.input} maxLength={300} onChange={event => setDraft({ ...draft, protocol: { ...protocol, input: event.target.value } })}/></label>
         <label>交付格式<input value={protocol.output} maxLength={300} onChange={event => setDraft({ ...draft, protocol: { ...protocol, output: event.target.value } })}/></label>

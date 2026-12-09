@@ -11,8 +11,21 @@ services:
       WORKBENCH_PORT: 4188
       WORKBENCH_ORIGIN: https://${WORKBENCH_DOMAIN:?set WORKBENCH_DOMAIN}
       WORKBENCH_DATA: /app/data
+      WORKBENCH_RESEARCH_SIDECAR_URL: ${WORKBENCH_RESEARCH_SIDECAR_URL:-}
     volumes:
       - workbench_data:/app/data
+  research-sidecar:
+    image: python:3.12-slim
+    profiles:
+      - research
+    restart: unless-stopped
+    working_dir: /workspace/research
+    environment:
+      AGENT_REACH_HOME: /workspace/research/agent-reach
+      LAST30DAYS_HOME: /workspace/research/last30days
+    volumes:
+      - research_tools_data:/workspace/research
+    command: ["python3", "-m", "http.server", "18790"]
   https:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -30,5 +43,6 @@ services:
       - caddy_config:/config
 volumes:
   workbench_data:
+  research_tools_data:
   caddy_data:
   caddy_config:

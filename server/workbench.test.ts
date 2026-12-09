@@ -351,6 +351,8 @@ test('公众号样例可修改后审批，实稿按同一草稿提交并查回�
   assert.deepEqual(partial.checks.map((item: { available: boolean }) => item.available), [true, false])
   assert.match(partial.checks[1].message, /48001/)
   assert.equal(submitted, 0)
+  assert.equal((await send(draftPath, { index: 0, release: true })).statusCode, 403)
+  await service.app.inject({ method: 'PUT', url: '/api/policy/' + wechatOperationId, payload: { mode: 'confirm', jitterMinutes: 15, commentIntervalSeconds: 0, isolateScraperAccount: true } })
   const released = (await send(draftPath, { index: 0, release: true })).json()
   assert.equal(released.status, 'saved')
   assert.equal(released.publication.status, 'pending')

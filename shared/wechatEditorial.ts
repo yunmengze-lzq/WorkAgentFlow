@@ -10,15 +10,36 @@ export const wechatSeedreamModel = 'doubao-seedream-5-0-flash-260915'
 export const wechatDefaults = { audience: '第一次准备这个主题的读者', voice: '像懂行的朋友一样，具体、自然', column: '实用指南', reply: '温和自然，先回应留言里的具体问题' }
 export type WechatPreferences = typeof wechatDefaults & { topic?: string; commentTime?: string | null; commentTimes?: string[] }
 export const wechatLayout = (value: unknown): WechatLayout => typeof value === 'string' && Object.hasOwn(wechatLayouts, value) ? value as WechatLayout : 'guide'
-export const wechatBlocks = (body: string) => body.trim().split(/\r?\n\s*\r?\n/).filter(Boolean).map(value => {
-  const text = value.trim()
-  const marker = /^(#{2,3}|>|-|\d+[.)、])\s+/.exec(text)?.[1]
-  const ordered = !!marker && /^\d/.test(marker)
-  const list = ordered || marker === '-'
-  return { kind: marker === '>' ? 'quote' : list ? 'list' : marker ? 'heading' : 'paragraph',
-    subheading: marker === '###', ordered,
-    text: marker && !list ? text.slice(marker.length).trimStart() : text }
-})
+export const wechatBlocks = (body: string) => {
+  // Preserve fenced code blocks before splitting paragraphs by blank lines
+  const tokens: string[] = []
+  const protectedBody = body.trim().replace(/```[^\r\n]*\r?\n[\s\S]*?```/g, matched => {
+    const key = `__WECHAT_CODE_BLOCK_${tokens.length}__`
+    tokens.push(matched)
+    return `\n\n${key}\n\n`
+  })
+  return protectedBody.split(/\r?\n\s*\r?\n/).filter(Boolean).map(raw => {
+    const codeMatch = /^__WECHAT_CODE_BLOCK_(\d+)__$/.exec(raw.trim())
+    if (codeMatch) {
+      const code = tokens[Number(codeMatch[1])].replace(/^```[^\r\n]*\r?\n/, '').replace(/\r?\n?```$/, '')
+      return { kind: 'code' as const, subheading: false, ordered: false, text: code }
+    }
+    const text = raw.trim()
+    const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+    if (lines.length >= 2 && lines.every(line => line.startsWith('|') && line.endsWith('|'))) {
+      return { kind: 'table' as const, subheading: false, ordered: false, text }
+    }
+    const marker = /^(#{2,3}|>|-|\d+[.)、])\s+/.exec(text)?.[1]
+    const ordered = !!marker && /^\d/.test(marker)
+    const list = ordered || marker === '-'
+    return {
+      kind: (marker === '>' ? 'quote' : list ? 'list' : marker ? 'heading' : 'paragraph') as 'quote' | 'list' | 'heading' | 'paragraph' | 'code' | 'table',
+      subheading: marker === '###',
+      ordered,
+      text: marker && !list ? text.slice(marker.length).trimStart() : text,
+    }
+  })
+}
 export const wechatListItems = (text: string) => text.split(/\r?\n/)
   .map(line => line.replace(/^\s*(?:-|\d+[.)、])\s+/, '').trim()).filter(Boolean)
 export const wechatEmphasisParts = (text: string) => text.split(/\*\*([^*\r\n]+)\*\*/)
@@ -30,7 +51,7 @@ export type WechatLayoutPlan = {
   edition?: 'gzh-components'
   lead?: number
   emphasis?: { block: number; phrase: string }[]
-  accents?: { block: number; kind: 'takeaway' | 'warning' }[]
+  accents?: { block: number; kind: 'takeaway' | 'warning' | 'stat' }[]
   citations?: { block: number; source: number; phrase: string }[]
   navigation?: boolean
   cover?: { scene: string; purpose: string; anchor?: string }

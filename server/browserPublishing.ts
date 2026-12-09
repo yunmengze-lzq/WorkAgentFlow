@@ -9,10 +9,12 @@ import { attemptOf, type Run } from '../shared/workbench.ts'
 import { xhsMilestones, xhsOperationId, type XhsFollowup, type XhsMilestone } from '../shared/xiaohongshu.ts'
 import { approvedNote } from './approvedNote.ts'
 import { previewArticles, previewHeader, previewPath } from './browserPreview.ts'
+import { enforceXhsAutoPublishToggle, isXhsAutoPublishAllowed, resolveXhsBrowserPublishPolicy } from './policyGuard.ts'
+import { humanDelay, stealthLaunchOptions } from './realBrowser.ts'
 import type { Store } from './store.ts'
 import { AppError } from './validation.ts'
 import { xhsPublicAccount } from './xhsCommentsBrowser.ts'
-import { fillXhsCaption, inspectXhsDrafts, markXhsGenerated, readXhsPublicMetrics, readyXhsSubmit, verifyXhsEditor, verifyXhsPublication, waitForXhsSubmission, xhsEditor, xhsRecipe, xhsResource } from './xhsBrowser.ts'
+import { fillXhsCaption, inspectXhsDrafts, markXhsGenerated, readXhsPublicMetrics, readyXhsFillOnly, readyXhsSubmit, verifyXhsEditor, verifyXhsPublication, waitForXhsSubmission, xhsEditor, xhsRecipe, xhsResource } from './xhsBrowser.ts'
 
 const selector = z.string().trim().min(1).max(300)
 const recipe = z.object({
@@ -116,20 +118,23 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
     session ??= (async () => {
       await mkdir(options.profileDirectory, { recursive: true, mode: 0o700 })
       const browser = await chromium.launchPersistentContext(options.profileDirectory, {
-        channel: options.channel, headless: options.headless ?? false, timeout: 12_000,
-        acceptDownloads: false, serviceWorkers: 'block', chromiumSandbox: true,
+        ...stealthLaunchOptions({ channel: options.channel, headless: options.headless }),
+        timeout: 12_000,
       })
       browser.on('close', () => { session = undefined; loginPage = undefined; discussionLoginPage = undefined })
       browser.setDefaultTimeout(wait)
       browser.setDefaultNavigationTimeout(wait)
-      await browser.route('**/*', route => {
-        const url = new URL(route.request().url())
-        if (xhs ? !xhsResource(url, route.request().isNavigationRequest()) : url.origin !== target?.origin) return route.abort()
-        if (options.previewToken && url.pathname.startsWith(previewPath + '/')) {
-          return route.continue({ headers: { ...route.request().headers(), [previewHeader]: options.previewToken } })
-        }
-        return route.continue()
-      }).catch(async error => { await browser.close(); throw error })
+      // Only install strict origin routing for custom/local CMS sites; do not abort Xiaohongshu's native telemetry/beacons.
+      if (!xhs) {
+        await browser.route('**/*', route => {
+          const url = new URL(route.request().url())
+          if (url.origin !== target?.origin) return route.abort()
+          if (options.previewToken && url.pathname.startsWith(previewPath + '/')) {
+            return route.continue({ headers: { ...route.request().headers(), [previewHeader]: options.previewToken } })
+          }
+          return route.continue()
+        }).catch(async error => { await browser.close(); throw error })
+      }
       return browser
     })().catch(error => { session = undefined; throw error })
     return session
@@ -222,17 +227,35 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
           }
           return
         }
+        const fastMode = Boolean(options?.headless)
         advance('title', '图卡已选择，正在填写审核后的标题。')
+        await humanDelay(120, 280, fastMode)
         await page.locator(form.title).fill(note.title)
+        await humanDelay(150, 350, fastMode)
         advance('body', '正在填写审核后的正文。')
-        await fillXhsCaption(page, note.caption)
+        await fillXhsCaption(page, note.caption, fastMode)
         const declaration = job.disclosure ?? 'ai'
         if (declaration === 'ai') {
+          await humanDelay(120, 260, fastMode)
           advance('disclosure', '正在添加并核对 AI 内容声明。')
           await markXhsGenerated(page)
         }
         advance('ready', '正在核对编辑器内容和发布按钮。')
         const checkedPage = page
+        if (job.checkOnly) {
+          withinSite(checkedPage)
+          await verifyXhsEditor(checkedPage, note, declaration)
+          await readyXhsFillOnly(checkedPage)
+          job.status = 'checked'
+          job.message = '真实浏览器已完成图文填充与内容声明核对（fill_only 安全模式），已停止自动化控制，请由真人在窗口中点击发布。'
+          if (!options?.headless) {
+            await pendingEditor?.page.close().catch(() => {})
+            pendingEditor = { runId: job.runId, page: checkedPage }
+            await checkedPage.bringToFront().catch(() => {})
+            page = undefined
+          }
+          return
+        }
         const check = async () => {
           withinSite(checkedPage)
           await verifyXhsEditor(checkedPage, note, declaration)
@@ -243,11 +266,6 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
           return submit
         }
         await check()
-        if (job.checkOnly) {
-          job.status = 'checked'
-          job.message = '提交前检查通过。标题、正文、内容声明和发布按钮已核对，本次没有发布。'
-          return
-        }
         const control = new AbortController()
         submitWait = { runId: job.runId, control }
         job.submitAfter = Date.now() + xhsSubmitWindow
@@ -271,19 +289,16 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
         }
         const onFailed = (request: import('playwright').Request) => { if (tracked(request)) requests.failed++ }
         page.on('request', onRequest).on('response', onResponse).on('requestfailed', onFailed)
-        const signal = 'workbenchPublishClick'
-        await submit.evaluate((element, key) => {
-          document.addEventListener('click', event => {
-            if (event.isTrusted && event.composedPath().includes(element)) document.documentElement.dataset[key] = 'yes'
-          }, { capture: true })
-        }, signal)
         job.submittedAt = Date.now()
         advance('submit', '工作台正在操作小红书的发布控件。')
         const outcome = waitForXhsSubmission(page)
-        try { await submit.click() }
-        finally {
-          job.clickObserved = await page.evaluate(key => document.documentElement.dataset[key] === 'yes', signal).catch(() => false)
-          advance('verify', job.clickObserved ? '编辑页已收到发布按钮点击，正在等待小红书处理。' : '已尝试点击发布，正在等待小红书反馈。')
+        let clickDispatched = false
+        try {
+          await submit.click()
+          clickDispatched = true
+        } finally {
+          job.clickObserved = clickDispatched && requests.sent > 0
+          advance('verify', clickDispatched ? '已触发发布操作，正在等待小红书反馈。' : '已尝试点击发布，正在等待小红书反馈。')
         }
         const platform = await outcome
         page.off('request', onRequest).off('response', onResponse).off('requestfailed', onFailed)
@@ -365,10 +380,11 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
     if (previous && ['running', 'unknown', 'published'].includes(previous.status)) return previous
     if (xhs && store.get('xhs-followups', run.id)) throw new AppError('这篇笔记已有小红书原帖记录。', 409)
     if (active || openingLogin) throw new AppError('浏览器正在执行操作，请稍后再试。', 409)
+    const effectiveCheckOnly = xhs ? resolveXhsBrowserPublishPolicy(store, run, projectId, checkOnly).fillOnly : checkOnly
     const job: BrowserPublishJob = { runId: run.id, target, status: 'running', stage: 'open',
-      message: checkOnly ? '工作台开始检查图文，检查完成后停在提交前。' :
+      message: effectiveCheckOnly ? '工作台开始真实浏览器填充（fill_only），完成后停在提交前交由人工发布。' :
         target.preview ? '工作台开始打开本机试发编辑页。' : '工作台开始打开发布网页。', updatedAt: Date.now(), steps: previous?.steps,
-      ...(checkOnly && { checkOnly }), ...(xhs && { disclosure }) }
+      ...(effectiveCheckOnly && { checkOnly: true }), ...(xhs && { disclosure }) }
     write(job)
     active = Promise.resolve().then(() => publish(job, note)).catch(() => {
       console.error('网页发布执行器无法保存任务结果。')
@@ -545,6 +561,7 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
     },
     setAutomatic(enabled: boolean) {
       if (!xhs) throw new AppError('当前未启用小红书网页执行器。', 409)
+      enforceXhsAutoPublishToggle(store, projectId, enabled)
       store.transaction(() => {
         if (enabled && !autoSince()) store.put('metadata', autoKey, Date.now())
         if (!enabled) store.delete('metadata', autoKey)
@@ -554,7 +571,7 @@ export function browserPublisher(store: Store, artifactDirectory: string, option
     },
     checkAutomatic() {
       const since = autoSince()
-      if (!target || !since || active || openingLogin) return
+      if (!target || !since || active || openingLogin || !isXhsAutoPublishAllowed(store, projectId)) return
       for (const run of store.workflowRuns([projectId], -1).reverse()) {
         const reviewed = attemptOf(run.nodes['ig-approve'])?.endedAt
         if (run.mode !== 'live' || run.status !== 'success' || !reviewed || reviewed < since ||

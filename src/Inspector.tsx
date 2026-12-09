@@ -50,6 +50,18 @@ export function Inspector({ run, onSkill, step, state, tab, onTab, onClose, onCh
             <label>关键词<textarea value={step.rule.keywords.join(',')} onChange={event => onChange({ ...step, rule: { ...step.rule!, keywords: event.target.value.split(/[,，]/) } })} rows={3}/></label>
             <label>命中时使用的模板<textarea value={step.rule.template} onChange={event => onChange({ ...step, rule: { ...step.rule!, template: event.target.value } })} rows={4}/></label></>}
           {(step.kind === 'approval' || step.kind === 'output') && <label>目标渠道<input value={step.target ?? ''} placeholder="例如模拟发件箱" onChange={event => onChange({ ...step, target: event.target.value })}/></label>}
+          {step.contract && <div className="config-group">
+            <h3><ShieldCheck size={15}/>契约节点（ContractNode）</h3>
+            <div className="detail-box">
+              <div><strong>契约标识：</strong>{step.contract.id}{step.contract.platform ? ` · ${step.contract.platform}` : ''}</div>
+              {step.contract.validators.length > 0 && <div><strong>校验器：</strong>{step.contract.validators.join('、')}</div>}
+              {(step.contract.requiredSkillId || step.contract.lockedSkill?.id) && <div><strong>必选绑定 Skill：</strong>{step.contract.requiredSkillId ?? step.contract.lockedSkill?.id}</div>}
+              {step.contract.trendEngine && <div><strong>趋势引擎：</strong>{step.contract.trendEngine}（最低放行信号：{step.contract.minSignal ?? step.contract.thresholds?.minSignal ?? 'medium'}）</div>}
+              {step.contract.channels && step.contract.channels.length > 0 && <div><strong>深读渠道：</strong>{step.contract.channels.join('、')}</div>}
+              {typeof (step.contract.aiScoreThreshold ?? step.contract.thresholds?.aiScoreMin) === 'number' && <div><strong>人味放行阈值：</strong>≥ {step.contract.aiScoreThreshold ?? step.contract.thresholds?.aiScoreMin} / 50</div>}
+              <div><strong>重跑与拦截：</strong>最多自动重跑 {step.contract.maxRetries ?? 1} 次 · {step.contract.onExhausted === 'human_review' ? '耗尽后转人工复核' : '校验未过阻断放行'}</div>
+            </div>
+          </div>}
         </fieldset>
         <div className="stack">
           {step.agent && editable && <button className="button full" onClick={onAsset}><Save size={15}/>另存为 Agent</button>}

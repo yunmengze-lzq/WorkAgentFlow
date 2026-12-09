@@ -4,6 +4,8 @@ import { xhsCommentDefaults, xhsOperationId, type XhsCommentInbox, type XhsComme
 import { dueCommentSlot, nextCommentSlot } from '../shared/operations.ts'
 import { approvedNote } from './approvedNote.ts'
 import type { browserPublisher } from './browserPublishing.ts'
+import { readPolicy } from './policyGuard.ts'
+import { humanDelay } from './realBrowser.ts'
 import type { Store } from './store.ts'
 import { AppError } from './validation.ts'
 import { openXhsDiscussion, prepareXhsCommentReply, readXhsComments, xhsReplyVisible } from './xhsCommentsBrowser.ts'
@@ -142,7 +144,13 @@ export function xhsCommentMonitor(store: Store, browser: ReturnType<typeof brows
     const owner = await openXhsDiscussion(page, address(run.id, record), approvedNote(run).title)
     verifyOwner(owner)
     const visible = await readXhsComments(page, owner)
+    const policy = readPolicy(store, projectId)
+    let sentCount = 0
     for (const { item, text } of items) {
+      if (sentCount > 0 && policy.commentIntervalSeconds > 0) {
+        const baseMs = policy.commentIntervalSeconds * 1000
+        await humanDelay(Math.max(400, Math.floor(baseMs * 0.75)), Math.floor(baseMs * 1.25), process.env.NODE_TEST_CONTEXT !== undefined)
+      }
       const row = visible.find(comment => comment.id === item.id && comment.authorId === item.authorId && comment.text === item.text)
       const reconcile = item.delivery?.status === 'unknown'
       let clicked = false
@@ -153,6 +161,7 @@ export function xhsCommentMonitor(store: Store, browser: ReturnType<typeof brows
           const button = await prepareXhsCommentReply(page, row, text)
           setDelivery(run.id, item.id, 'sending', '工作台正在发送这条已审回复。')
           clicked = true
+          sentCount++
           await button.click()
           await page.locator('#noteContainer .engage-bar.active').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {})
         }

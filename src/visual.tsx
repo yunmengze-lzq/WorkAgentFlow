@@ -10,7 +10,7 @@ export const avatarIcon = { spark: Sparkles, headset: Headphones, search: Search
 
 const stateIcon = {
   idle: Circle, queued: Clock3, running: Timer, approval: ShieldCheck,
-  success: Check, failed: CircleAlert, interrupted: CircleAlert, skipped: ArrowDownToLine, rejected: CircleAlert,
+  success: Check, failed: CircleAlert, interrupted: CircleAlert, skipped: ArrowDownToLine, halted: ArrowDownToLine, rejected: CircleAlert,
 }
 
 export function Mark() {

@@ -13,6 +13,7 @@ import { wechatReadingBlocks, wechatPlainText, wechatListItems } from '../shared
 import { checkedWechatArticle, readWechatArt, savedWechatGraphic, wechatBody } from './wechatArticle.ts'
 import { continueWechatArticle, findWechatPublication, focusWechatEditor, resumeWechatArticle, submitSavedWechatArticle, submitWechatArticle, type WechatClickStage } from './wechatBrowserPublication.ts'
 import type { platformBrowser } from './platformBrowser.ts'
+import { enforceWechatApiPublish, resolveWechatBrowserPolicy } from './policyGuard.ts'
 import { noteTrashKey } from '../shared/projectNotes.ts'
 
 const bucket = 'wechat-drafts'
@@ -135,9 +136,10 @@ export function wechatDrafts(store: Store, artifactDirectory: string) {
       active.set(id, job)
       return job
     },
-    browserPublish(run: Run, browser: ReturnType<typeof platformBrowser>, { fromDraft, saveFirst }: { fromDraft?: boolean; saveFirst?: boolean } = {}) {
+    browserPublish(run: Run, browser: ReturnType<typeof platformBrowser>, requestedOptions: { fromDraft?: boolean; saveFirst?: boolean; onlyDraft?: boolean } = {}) {
       if (store.get('metadata', noteTrashKey(run.id))) throw new AppError('请先从回收站恢复文章。', 409)
       if (!isWechatOperation(run.workflowId)) throw new AppError('请选择公众号项目的审核稿。', 409)
+      const { fromDraft, saveFirst, onlyDraft } = resolveWechatBrowserPolicy(store, run, requestedOptions)
       const article = checkedWechatArticle(postsFor(run)[0])
       const id = key(run.id, 0)
       if (active.size) throw new AppError('公众号已有发布任务在处理。', 409)
@@ -188,9 +190,9 @@ export function wechatDrafts(store: Store, artifactDirectory: string) {
             if (step === 'confirmed') confirmedAt = Date.now()
             update('saving', 'submitting', message)
           }
-          const result = fromDraft || draftSaveRequested ? await browser.withHome(page => submitSavedWechatArticle(page, payload, progress)) : editorOpenedAt
-            ? await browser.withExisting(context => resumeWechatArticle(context, payload, progress))
-            : await browser.withHome(page => submitWechatArticle(page, payload, progress, saveFirst))
+          const result = fromDraft && !onlyDraft ? await browser.withHome(page => submitSavedWechatArticle(page, payload, progress)) : editorOpenedAt
+            ? await browser.withExisting(context => resumeWechatArticle(context, payload, progress, onlyDraft))
+            : await browser.withHome(page => submitWechatArticle(page, payload, progress, saveFirst, onlyDraft))
           if (!result.url && confirmedAt && result.attention !== 'verify') {
             const url = await browser.withHome(page => findWechatPublication(page, payload)).catch(() => undefined)
             if (url) return update('saved', 'published', '已从发表记录核对原文链接。', url)
@@ -281,6 +283,7 @@ export function wechatDrafts(store: Store, artifactDirectory: string) {
     publish(run: Run, index: number, check: boolean) {
       if (!check && store.get('metadata', noteTrashKey(run.id))) throw new AppError('请先从回收站恢复文章。', 409)
       if (!isWechatOperation(run.workflowId) || !postsFor(run)[index]) throw new AppError('请选择本项目的已审核文章。', 409)
+      if (!check) enforceWechatApiPublish(store, run)
       const id = key(run.id, index)
       const draft = get(run.id, index)
       if (!draft?.mediaId || draft.status !== 'saved') throw new AppError('请先保存公众号草稿。', 409)

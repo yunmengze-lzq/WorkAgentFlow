@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowLeft, ArrowRight, ChartNoAxesColumn, ChevronRight, Clock3, FileText, GitBranch, List, UsersRound } from 'lucide-react'
+import { Activity, ArrowLeft, ArrowRight, ChartNoAxesColumn, ChevronRight, Clock3, FileText, GitBranch, List, ShieldCheck, UsersRound } from 'lucide-react'
 import { stateLabel, sumUsage, runCalls, type RunHistory as HistoryData } from '../shared/observability.ts'
+import type { ObservabilityHealth } from '../shared/contracts.ts'
 import { attemptOf, formatSpan, statuses, type Approval, type Data, type RunDetail, type RunStatus, type RunSummary, type Skill } from '../shared/workbench.ts'
 import { api } from './api.ts'
 import { OperationReport } from './OperationReport.tsx'
@@ -15,7 +16,7 @@ import { WechatArticle } from './WechatProject.tsx'
 import { isWechatOperation } from '../shared/wechat.ts'
 import './observability.css'
 
-const historyStatuses: RunStatus[] = ['queued', 'running', 'approval', 'success', 'failed', 'interrupted', 'rejected']
+const historyStatuses: RunStatus[] = ['queued', 'running', 'approval', 'success', 'halted', 'failed', 'interrupted', 'rejected']
 const timestamp = (value: number) => new Date(value).toLocaleString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' })
 
 export interface HistoryFilters { days: string; mode: string; status: string; page: number }
@@ -26,8 +27,9 @@ export function RunHistory({ revision, filters, onFilter, onSelect }: {
   const { days, mode, status, page } = filters
   const query = new URLSearchParams({ days, page: String(page), ...(mode ? { mode } : {}), ...(status ? { status } : {}) }).toString()
   const [result, setResult] = useState<{ query: string; data?: HistoryData; error?: string }>()
+  const [health, setHealth] = useState<ObservabilityHealth>()
   const [refresh, setRefresh] = useState(0)
-  const [view, setView] = useState<'tasks' | 'usage'>('tasks')
+  const [view, setView] = useState<'tasks' | 'usage' | 'quality'>('tasks')
   useEffect(() => {
     let current = true
     const timer = window.setTimeout(() => void api<HistoryData>(`/run-history?${query}`).then(
@@ -36,20 +38,101 @@ export function RunHistory({ revision, filters, onFilter, onSelect }: {
     ), 100)
     return () => { current = false; clearTimeout(timer) }
   }, [query, refresh, revision])
+  useEffect(() => {
+    if (view !== 'quality') return
+    let current = true
+    void api<ObservabilityHealth>('/observability/health').then(
+      data => { if (current) setHealth(data) },
+      () => {},
+    )
+    return () => { current = false }
+  }, [view, refresh, revision])
   const visible = result?.query === query ? result : undefined
   const report = visible?.data
   return <main className="page-shell observatory">
-    <div className="page-heading"><div><h1>运行记录</h1><p>追踪团队与固定流程的进度、产物和模型用量。</p></div></div>
+    <div className="page-heading"><div><h1>运行记录</h1><p>追踪团队与固定流程的进度、契约质量回执、风控红线和模型用量。</p></div></div>
     <nav className="record-tabs" aria-label="运行记录视图">
       <button aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}><List size={16}/>任务列表</button>
       <button aria-pressed={view === 'usage'} onClick={() => setView('usage')}><ChartNoAxesColumn size={16}/>用量分析</button>
+      <button aria-pressed={view === 'quality'} onClick={() => setView('quality')}><ShieldCheck size={16}/>质量与风控看板</button>
     </nav>
-    <div className="history-filters">
+    {view !== 'quality' && <div className="history-filters">
       <label>时间范围<select value={days} onChange={event => onFilter({ ...filters, days: event.target.value, page: 1 })}><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="0">全部时间</option></select></label>
       <label>运行方式<select value={mode} onChange={event => onFilter({ ...filters, mode: event.target.value, page: 1 })}><option value="">全部方式</option><option value="live">真实模型</option></select></label>
       <label>运行状态<select value={status} onChange={event => onFilter({ ...filters, status: event.target.value, page: 1 })}><option value="">全部状态</option>{historyStatuses.map(value => <option key={value} value={value}>{statuses[value]}</option>)}</select></label>
-    </div>
-    {visible?.error ? <div role="alert"><p className="form-error">{visible.error}</p><button className="button" onClick={() => setRefresh(value => value + 1)}>重新加载</button></div> :
+    </div>}
+    {view === 'quality' ? (
+      !health ? <p className="history-loading muted" role="status">正在加载契约质量与风控看板…</p> :
+      <div className="observatory-group">
+        <section className="observatory-card">
+          <div className="observatory-title"><ShieldCheck size={18}/><h2>契约节点（ContractNode）质量总览</h2><small>共 {health.totals.receipts} 份执行回执</small></div>
+          <div className="report-progress">
+            <span>总放行率 <strong>{health.totals.passRate}%</strong></span>
+            <span>平均重跑 <strong>{health.totals.avgRetries} 次</strong></span>
+            <span>趋势闸门跳过 <strong>{health.totals.haltedByTrendGate} 次</strong></span>
+            <span>受控降级运行 <strong>{health.totals.degradedRuns} 次</strong></span>
+          </div>
+        </section>
+        <section className="observatory-card">
+          <div className="observatory-title"><h2>平台质量闸门明细</h2><small>纯 TS 零依赖校验器实时统计</small></div>
+          <div className="report-table-scroll">
+            <table className="report-table">
+              <thead>
+                <tr><th scope="col">质量契约</th><th scope="col">校验次数</th><th scope="col">一次/重跑后达标率</th><th scope="col">关键指标</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">公众号富文本 (validate_gzh_html)</th>
+                  <td>{health.platforms.wechat.totalLayouts}</td>
+                  <td>{health.platforms.wechat.zeroErrorRate}%</td>
+                  <td>0-ERROR 放行 {health.platforms.wechat.zeroErrorCount} 篇 · 平均重试 {health.platforms.wechat.avgRetries} 次</td>
+                </tr>
+                <tr>
+                  <th scope="row">小红书 1080×1440 图卡 (R1–R9)</th>
+                  <td>{health.platforms.xiaohongshu.totalDecks}</td>
+                  <td>{health.platforms.xiaohongshu.zeroFailRate}%</td>
+                  <td>0-FAIL 放行 {health.platforms.xiaohongshu.zeroFailCount} 组{Object.keys(health.platforms.xiaohongshu.failRuleDistribution).length > 0 ? ` · 拦截分布：${Object.entries(health.platforms.xiaohongshu.failRuleDistribution).map(([k, v]) => `${k}(${v})`).join(', ')}` : ''}</td>
+                </tr>
+                <tr>
+                  <th scope="row">中文去 AI 味人味闸门 (cn_ai_score)</th>
+                  <td>{health.platforms.copyGate.totalChecked}</td>
+                  <td>{health.platforms.copyGate.passRate}%</td>
+                  <td>平均人味得分 {health.platforms.copyGate.avgAiScore !== null ? `${health.platforms.copyGate.avgAiScore}/50` : '暂无'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="observatory-card">
+          <div className="observatory-title"><h2>PolicyGuard 防风控审计与复盘进化记忆</h2><small>{health.risk.scraperIsolationOk ? '采集/发布目录物理隔离正常' : '警告：采集与发布目录重叠'}</small></div>
+          <div className="report-progress">
+            <span>风控决策记录 <strong>{health.risk.policyEventsTotal} 条</strong></span>
+            <span>拦截高危自动群发 <strong>{health.risk.blockedAutoPublish} 次</strong></span>
+            <span>降级草稿箱 / fill_only <strong>{health.risk.downgradedDraftOrFill} 次</strong></span>
+          </div>
+          {health.risk.recentPolicyEvents.length > 0 && (
+            <details className="data-details" style={{ marginTop: 10 }}>
+              <summary>最近 PolicyGuard 拦截与放行记录（{health.risk.recentPolicyEvents.length} 条）</summary>
+              <ul>
+                {health.risk.recentPolicyEvents.map(ev => (
+                  <li key={ev.id}>{timestamp(ev.at)} · [{ev.platform} / {ev.rule} / {ev.action}] {ev.detail}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {health.memories.length > 0 && (
+            <details className="data-details" open style={{ marginTop: 10 }}>
+              <summary>项目画像复盘进化记忆（{health.memories.length} 个项目已沉淀）</summary>
+              <ul>
+                {health.memories.map(mem => (
+                  <li key={mem.projectId}><strong>{mem.projectId}</strong>（{mem.entriesCount} 条经验）：{mem.latestLesson}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      </div>
+    ) : visible?.error ? <div role="alert"><p className="form-error">{visible.error}</p><button className="button" onClick={() => setRefresh(value => value + 1)}>重新加载</button></div> :
       !report ? <p className="history-loading muted" role="status">正在加载运行记录…</p> :
       view === 'usage' ? <div className="observatory-group">
         <section className="observatory-card">

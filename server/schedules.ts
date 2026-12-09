@@ -4,6 +4,7 @@ import { operationDate } from '../shared/operations.ts'
 import { assignEditorialRun, editorialItems, editorialRunInput } from './operationProjects.ts'
 import { isXhsOperation } from '../shared/xiaohongshu.ts'
 import type { Engine } from './engine.ts'
+import { deterministicScheduleJitterMs } from './policyGuard.ts'
 import type { Store } from './store.ts'
 import { AppError, type scheduleInput } from './validation.ts'
 
@@ -32,9 +33,16 @@ export function publishedVersion(store: Store, workflowId: string, version: numb
   return value
 }
 
+export function nextScheduledAt(store: Store, workflowId: string, scheduleId: string, config: Pattern & { mode: Schedule['mode'] }, after: number) {
+  const base = nextTrigger(config, after)
+  const jitter = deterministicScheduleJitterMs(store, workflowId, scheduleId, base, config.mode)
+  return base + jitter
+}
+
 export function createSchedule(store: Store, workflow: Workflow, config: ReturnType<typeof scheduleInput.parse>) {
   if (!workflow.published) throw new AppError('请先发布工作流。')
-  const schedule: Schedule = { id: randomUUID(), workflowId: workflow.id, version: workflow.published, enabled: true, ...config, nextAt: nextTrigger(config, Date.now()) }
+  const id = randomUUID()
+  const schedule: Schedule = { id, workflowId: workflow.id, version: workflow.published, enabled: true, ...config, nextAt: nextScheduledAt(store, workflow.id, id, config, Date.now()) }
   store.transaction(() => { store.put('schedules', schedule.id, schedule); store.event() })
   return schedule
 }
@@ -62,7 +70,7 @@ export function runSchedules(store: Store, engine: Engine, now = Date.now(), sta
           if (item) assignEditorialRun(store, schedule.workflowId, item.id, run.id)
           store.recordScheduleRun(schedule.id, at, run.id)
         }
-        schedule.nextAt = nextTrigger(schedule, at)
+        schedule.nextAt = nextScheduledAt(store, schedule.workflowId, schedule.id, schedule, at)
       }
       store.put('schedules', schedule.id, schedule, now)
       store.event()

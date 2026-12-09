@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { CONTENT_STYLES, resolveContentStyle } from '../shared/contentStyles.ts'
 import { profileFor, withBuiltinProfile } from '../shared/personas.ts'
 import { type CrewAssignment, type CrewPlan, type Graph, type Link, type SavedAgent, type Step, type Usage, type Workflow } from '../shared/workbench.ts'
 import { textCompletion } from './providers.ts'
@@ -46,16 +47,19 @@ export async function planCrew(input: z.infer<typeof crewPlanInput>, store: Stor
       input.brief.replace(/\s+/g, ' ').split(/[，,。！？!?]/)[0].slice(0, 26))
     plan = { title, assignments, reviewer: reviewer.id, reviser: reviser.id }
   } else {
+    const styleHint = input.contentStyle ? `\n本次指定的内容风格为「${CONTENT_STYLES[input.contentStyle].label}」（${CONTENT_STYLES[input.contentStyle].summary}），请在写作与视觉分工要求中体现该语态风格。` : ''
     const answer = await textCompletion({
       provider: input.provider, maxOutput: 5000, json: true,
       instructions: [
         '你是团队协调员。返回单个 JSON 对象，有 title、assignments、reviewer、reviser。',
         'assignments 有 2 至 6 项，每项 id、agentId、title、task、dependsOn（这些都是任务 id），必须是无环依赖。',
         '只允许使用给定成员的 agentId。负责人 reviser 要负责至少一项交付任务。reviewer 与 reviser 必须不同，且都是 textEligible=true 的人。能并行的任务不添加依赖。',
-        '每项任务说明交付格式。限制在内容、研究、写作、客服和分析等常规工作。不得安排外部发布、发送消息、调用未配置工具或绕过人工确认。',
+        '每项任务说明交付格式。限制在内容、研究、写作、客服和分析等常规工作。不得安排外部发布、发送消息、调用未配置工具或绕过人工确认。' + styleHint,
       ].join('\n'),
       input: JSON.stringify({
         brief: input.brief,
+        ...(input.contentStyle && { contentStyle: CONTENT_STYLES[input.contentStyle].label }),
+        ...(input.targetPlatform && { targetPlatform: input.targetPlatform }),
         members: members.map(member => ({ id: member.id, role: member.config.role, ...profileFor(member.config, member.name), textEligible: writers.includes(member), skills: member.config.skills.map(skill => skill.name) })),
       }),
       onUsage: call => usage.push(call),
@@ -66,7 +70,17 @@ export async function planCrew(input: z.infer<typeof crewPlanInput>, store: Stor
     if (!parsed.success) throw new AppError('队长返回的分工缺少字段。请简化目标后重试。', 422)
     plan = parsed.data
   }
-  const result: CrewPlan = { id: randomUUID(), brief: input.brief, mode: input.mode, members, usage, ...plan }
+  const result: CrewPlan = {
+    id: randomUUID(),
+    brief: input.brief,
+    mode: input.mode,
+    contentStyle: input.contentStyle,
+    enableTrendGate: input.enableTrendGate,
+    targetPlatform: input.targetPlatform,
+    members,
+    usage,
+    ...plan,
+  }
   compileCrew(result)
   store.put('crew-plans', result.id, result)
   return result
@@ -88,28 +102,68 @@ export function compileCrew(plan: CrewPlan): Workflow {
   const edges: Link[] = []
   const link = (from: string, to: string, branch?: Link['branch']) => edges.push({ id: `crew-edge-${edges.length + 1}`, from, to, branch })
   const place = (x: number, y = 0) => ({ x, y })
+  const styleProfile = resolveContentStyle(plan.contentStyle, plan.brief)
   nodes.push({ id: 'crew-brief', kind: 'trigger', name: '接收任务', description: '你确认的任务目标和分工', position: place(0, 130) })
+  let rootParent = 'crew-brief'
+  let offsetX = 0
+  if (plan.enableTrendGate) {
+    offsetX = 420
+    nodes.push(
+      {
+        id: 'crew-trend-gate',
+        kind: 'output',
+        name: '多平台热点雷达',
+        description: '调用 Last30Days 评估近 30 天趋势信号与争议簇。',
+        position: place(195, 130),
+        sampleTask: 'trend-gate',
+        contract: { id: 'crew-tg', platform: plan.targetPlatform ?? 'generic', validators: ['trend-gate'], maxRetries: 1, onExhausted: 'human_review', minSignal: 'low' },
+      },
+      {
+        id: 'crew-gap-reader',
+        kind: 'output',
+        name: '跨平台缺口深读',
+        description: '调用 Agent-Reach 补采一手正文与高赞评论痛点。',
+        position: place(390, 130),
+        sampleTask: 'gap-reader',
+        contract: { id: 'crew-gr', platform: plan.targetPlatform ?? 'xiaohongshu', validators: ['raw-evidence'], maxRetries: 1, onExhausted: 'human_review' },
+      },
+    )
+    link('crew-brief', 'crew-trend-gate')
+    link('crew-trend-gate', 'crew-gap-reader')
+    rootParent = 'crew-gap-reader'
+  }
   for (const [index, task] of plan.assignments.entries()) {
     const member = members.get(task.agentId)
     if (!member) throw new AppError('分工里有未选择的 Agent。', 422)
     nodes.push({
       id: task.id, kind: 'agent', name: task.title, description: task.task, agentId: member.id,
-      position: place(220 + (index % 2) * 215, 20 + Math.floor(index / 2) * 143), sampleTask: 'crew-work',
+      position: place(offsetX + 220 + (index % 2) * 215, 20 + Math.floor(index / 2) * 143), sampleTask: 'crew-work',
       agent: { ...member.config, inputs: [], instructions: `${member.config.instructions}\n\n本次任务：${task.task}` },
     })
-    for (const parent of task.dependsOn.length ? task.dependsOn : ['crew-brief']) link(parent, task.id)
+    for (const parent of task.dependsOn.length ? task.dependsOn : [rootParent]) link(parent, task.id)
   }
   const reviewerName = profileFor(reviewer.config, reviewer.name).name
   const reviserName = profileFor(reviser.config, reviser.name).name
+  const reviseContract = plan.mode === 'live' && (plan.contentStyle || plan.enableTrendGate)
+    ? {
+      id: 'crew-copy-gate',
+      platform: plan.targetPlatform ?? 'generic',
+      validators: ['cn-ai-score' as const],
+      maxRetries: 1,
+      onExhausted: 'human_review' as const,
+      aiScoreThreshold: styleProfile?.aiScoreAdjustment.minThreshold ?? 35,
+    }
+    : undefined
   nodes.push(
-    { id: 'crew-review', kind: 'agent', name: '团队审稿', description: `${reviewerName} 检查交付是否满足任务。`, position: place(660, 100), sampleTask: 'crew-review', agentId: reviewer.id,
+    { id: 'crew-review', kind: 'agent', name: '团队审稿', description: `${reviewerName} 检查交付是否满足任务。`, position: place(offsetX + 660, 100), sampleTask: 'crew-review', agentId: reviewer.id,
       agent: { ...reviewer.config, format: 'json', tools: reviewer.config.tools.filter(tool => tool !== 'image'), inputs: [],
-        instructions: `${reviewer.config.instructions}\n审查交付成果。仅输出 JSON：{"decision":"approve" 或 "revise","feedback":"清楚的理由与修改建议"}。` } },
-    { id: 'crew-route', kind: 'rule', name: '处理审稿意见', description: '只安排一次返修', position: place(880, 100), rule: { field: 'decision', keywords: ['revise'], template: '' } },
-    { id: 'crew-revise', kind: 'agent', name: '按意见返修', description: `${reviserName} 根据审稿意见提交新版。`, position: place(1100, 228), sampleTask: 'crew-revise', agentId: reviser.id,
-      agent: { ...reviser.config, format: 'text', inputs: [], instructions: `${reviser.config.instructions}\n根据审稿意见修改最贴合用户目标的产物，保留已经核实的信息，提交完整新版。` } },
-    { id: 'crew-accept', kind: 'approval', name: '验收交付', description: '看过所有结果，再确认交付。', position: place(1315, 100) },
-    { id: 'crew-finish', kind: 'output', name: '整理最终产物', description: '把确认后的结果保存在本次任务。', position: place(1530, 100) },
+        instructions: `${reviewer.config.instructions}\n审查交付成果（核对事实边界、去 AI 套话及风格契合度）。仅输出 JSON：{"decision":"approve" 或 "revise","feedback":"清楚的理由与修改建议"}。` } },
+    { id: 'crew-route', kind: 'rule', name: '处理审稿意见', description: '只安排一次返修', position: place(offsetX + 880, 100), rule: { field: 'decision', keywords: ['revise'], template: '' } },
+    { id: 'crew-revise', kind: 'agent', name: '按意见返修', description: `${reviserName} 根据审稿意见提交新版。`, position: place(offsetX + 1100, 228), sampleTask: 'crew-revise', agentId: reviser.id,
+      ...(reviseContract ? { contract: reviseContract } : {}),
+      agent: { ...reviser.config, format: 'text', inputs: [], instructions: `${reviser.config.instructions}\n根据审稿意见修改最贴合用户目标的产物，保留已经核实的信息，去除 AI 套话，提交完整新版。` } },
+    { id: 'crew-accept', kind: 'approval', name: '验收交付', description: '看过所有结果，再确认交付。', position: place(offsetX + 1315, 100) },
+    { id: 'crew-finish', kind: 'output', name: '整理最终产物', description: '把确认后的结果保存在本次任务。', position: place(offsetX + 1530, 100) },
   )
   for (const task of plan.assignments) link(task.id, 'crew-review')
   link('crew-review', 'crew-route')

@@ -11,7 +11,7 @@ export const runHistory = z.object({
   days: z.coerce.number().int().refine(value => [0, 7, 30].includes(value)).default(7),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   mode: mode.optional(),
-  status: z.enum(['queued', 'running', 'approval', 'success', 'failed', 'interrupted', 'rejected']).optional(),
+  status: z.enum(['queued', 'running', 'approval', 'success', 'failed', 'interrupted', 'halted', 'rejected']).optional(),
 })
 export const data = z.record(z.string(), z.unknown())
 export const material = z.object({ name: short, text: z.string().max(70_000), share: z.boolean() })
@@ -25,10 +25,13 @@ export const skill = z.object({
     useCases: z.array(z.string().max(150)).max(4), prerequisites: z.array(z.string().max(150)).max(4),
     method: z.enum(['model', 'catalog']),
   }).optional(),
-  kind: z.enum(['document', 'guide']).optional(), integration: z.string().max(650).optional(),
+  kind: z.enum(['document', 'guide']).optional(),
+  icon: z.enum(['flame', 'compass', 'feather', 'sparkles', 'drama', 'brain', 'camera', 'layout', 'shield', 'message', 'layers', 'terminal', 'book']).optional(),
+  category: z.enum(['research', 'writing', 'style', 'visual', 'layout', 'operations', 'review', 'guide']).optional(),
+  integration: z.string().max(650).optional(),
   upstream: z.object({ path: z.string().min(1).max(800), repository: z.string().max(200) }).optional(), share: z.boolean().optional(),
 })
-export const skillRevision = skill.pick({ version: true, description: true, instructions: true, protocol: true })
+export const skillRevision = skill.pick({ version: true, description: true, instructions: true, protocol: true, icon: true, category: true })
 export const agent = z.object({
   avatar: z.enum(Object.keys(robotPresets) as (keyof typeof robotPresets)[]),
   look: z.object({ palette: z.enum(Object.keys(robotPalettes) as (keyof typeof robotPalettes)[]),
@@ -49,6 +52,27 @@ export const agent = z.object({
     path: z.string().min(1).max(200).regex(/^[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*$/u), required: z.boolean(),
   })).max(30),
 })
+export const nodeContract = z.object({
+  id,
+  platform: z.string().max(40).optional(),
+  executor: z.enum(['llm', 'tool', 'hybrid']).optional(),
+  requiredSkillId: id.optional(),
+  lockedSkill: z.object({ id, minVersion: z.number().int().min(1).optional() }).optional(),
+  validators: z.array(z.enum(['gzh-html', 'cn-ai-score', 'social-deck', 'trend-gate', 'raw-evidence', 'skill-protocol'])).max(8),
+  aiScoreThreshold: z.number().min(0).max(50).optional(),
+  minSignal: z.enum(['low', 'medium', 'high']).optional(),
+  trendEngine: z.enum(['auto', 'last30days-cn', 'last30days']).optional(),
+  channels: z.array(z.string().max(40)).max(10).optional(),
+  thresholds: z.object({
+    aiScoreMin: z.number().min(0).max(50).optional(),
+    maxErrors: z.number().int().min(0).max(50).optional(),
+    minSignal: z.enum(['low', 'medium', 'high']).optional(),
+  }).optional(),
+  params: z.record(z.string(), z.union([z.string().max(400), z.number(), z.boolean()])).optional(),
+  maxRetries: z.number().int().min(0).max(5).optional(),
+  onExhausted: z.enum(['block', 'human_review']).optional(),
+  degradedTemplate: z.string().max(300).optional(),
+})
 export const step = z.object({
   id, kind: z.enum(['trigger', 'agent', 'rule', 'join', 'approval', 'output']),
   name: short, description: z.string().max(1000),
@@ -58,6 +82,7 @@ export const step = z.object({
     field: short, keywords: z.array(z.string().max(120)).max(60), template: z.string().max(12000),
   }).optional(),
   target: z.string().max(250).optional(), sampleTask: z.string().max(60).optional(), agentId: id.optional(),
+  contract: nodeContract.optional(),
 })
 export const graph = z.object({
   nodes: z.array(step).max(80),
@@ -72,9 +97,14 @@ export const workflowUpdate = workflowInput.extend({ graph, revision: z.number()
 export const runInput = z.object({ mode, input: data, version: z.enum(['draft', 'published']).default('draft'), nodeId: id.optional(), reuseRun: id.optional() })
 export const approval = z.object({ decision: z.enum(['approve', 'reject']), output: data.optional() })
 export const agentAsset = z.object({ name: short, description: z.string().max(1000), config: agent })
+export const contentStyleSchema = z.enum(['knowledge', 'deep_dive', 'entertainment', 'meme_abstract', 'sharp_opinion', 'warm_narrative'])
+
 export const crewPlanInput = z.object({
   brief: z.string().trim().min(3).max(6000), mode,
   agentIds: z.array(id).min(2).max(6), provider: z.enum(['deepseek', 'openai']).default('deepseek'),
+  contentStyle: contentStyleSchema.optional(),
+  enableTrendGate: z.boolean().optional(),
+  targetPlatform: z.string().max(40).optional(),
 })
 export const crewAssignment = z.object({
   id, agentId: id, title: short, task: z.string().trim().min(1).max(2500), dependsOn: z.array(id).max(6),

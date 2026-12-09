@@ -1,4 +1,7 @@
 import type { RobotLook } from './avatar.ts'
+import type { ContentStyleId } from './contentStyles.ts'
+import type { ExecutionReceipt, NodeContract } from './contracts.ts'
+import type { SkillCategoryId, SkillIconId } from './skillIcons.ts'
 
 export type Data = Record<string, unknown>
 export type NodeKind = 'trigger' | 'agent' | 'rule' | 'join' | 'approval' | 'output'
@@ -6,7 +9,7 @@ export type Provider = 'openai' | 'deepseek' | 'seedream'
 export type Tool = 'materials' | 'web' | 'image'
 export type OutputFormat = 'text' | 'json' | 'image'
 export type Mode = 'sample' | 'live'
-export type Status = 'idle' | 'queued' | 'running' | 'approval' | 'success' | 'failed' | 'interrupted' | 'skipped'
+export type Status = 'idle' | 'queued' | 'running' | 'approval' | 'success' | 'failed' | 'interrupted' | 'skipped' | 'halted'
 export type RunStatus = Exclude<Status, 'idle' | 'skipped'> | 'rejected'
 
 export interface Material {
@@ -26,6 +29,8 @@ export interface Skill {
   revision?: string
   license?: string
   kind?: 'document' | 'guide'
+  icon?: SkillIconId
+  category?: SkillCategoryId
   integration?: string
   analysis?: { category: string; summary: string; useCases: string[]; prerequisites: string[]; method: 'model' | 'catalog' }
   upstream?: { path: string; repository: string }
@@ -74,6 +79,7 @@ export interface Step {
   target?: string
   sampleTask?: string
   agentId?: string
+  contract?: NodeContract
 }
 
 export interface Link {
@@ -141,6 +147,7 @@ export interface Attempt {
   phase?: Phase
   error?: string
   status: Status
+  receipt?: ExecutionReceipt
 }
 
 export interface NodeState {
@@ -181,6 +188,9 @@ export interface CrewPlan {
   brief: string
   title: string
   mode: Mode
+  contentStyle?: ContentStyleId
+  enableTrendGate?: boolean
+  targetPlatform?: string
   assignments: CrewAssignment[]
   members: SavedAgent[]
   reviewer: string
@@ -251,7 +261,7 @@ export const kinds: Record<NodeKind, string> = {
 
 export const statuses: Record<Status | 'rejected', string> = {
   idle: '等待上游', queued: '排队中', running: '运行中', approval: '待审批',
-  success: '已完成', failed: '失败', interrupted: '已中断', skipped: '已跳过', rejected: '已拒绝',
+  success: '已完成', failed: '失败', interrupted: '已中断', skipped: '已跳过', halted: '闸门跳过', rejected: '已拒绝',
 }
 
 export const providers: Record<Provider, string> = {

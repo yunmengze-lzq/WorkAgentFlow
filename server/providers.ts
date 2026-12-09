@@ -108,9 +108,10 @@ export async function textCompletion(options: {
   const model = options.model?.trim() || modelPreset(provider === 'deepseek' ? 'deepseekText' : 'openaiText')
   const start = Date.now()
   if (provider === 'deepseek') {
+    const reasoningModel = /(?:reasoner|r1|v4-pro)/i.test(model)
     const result = await modelRequest(urls.deepseek, provider, {
       model, max_tokens: maxOutput, messages: [{ role: 'system', content: instructions }, { role: 'user', content: input }],
-      thinking: { type: 'disabled' },
+      ...(!reasoningModel && { thinking: { type: 'disabled' } }),
       ...(onDraft ? { stream: true, stream_options: { include_usage: true } } : {}),
       ...(json ? { response_format: { type: 'json_object' } } : {}),
     }, model, start, onUsage, onDraft)
@@ -153,7 +154,7 @@ export async function imageCompletion(options: {
   const imagePrompt = prompt.slice(0, provider === 'seedream' ? 12_000 : 32_000)
   const result = provider === 'seedream'
     ? await modelRequest(urls.seedream, provider, { model, prompt: imagePrompt, size: options.landscape ? '2048x1152' : options.portrait ? '1152x2048' : '2K', response_format: 'b64_json',
-      ...(!/^(?:doubao-seedream-5-|ep-)/.test(model) && { sequential_image_generation: 'disabled' }), watermark: true }, model, start, onUsage)
+      ...(!/^(?:doubao-seedream-5-|ep-)/.test(model) && { sequential_image_generation: 'disabled' }), watermark: false }, model, start, onUsage)
     : await modelRequest(urls.openaiImage, provider, { model, prompt: imagePrompt, n: 1, size: options.landscape ? '1536x1024' : options.portrait ? '1024x1536' : '1024x1024' }, model, start, onUsage)
   const usage = asObject(result.usage)
   const results = asArray(result.data)

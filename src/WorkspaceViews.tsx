@@ -1,7 +1,9 @@
 import { Activity, ArrowDownToLine, ArrowRight, BookOpen, Braces, ChevronDown, ChevronRight, ChevronUp, CircleCheck, Clock3, Code2, GitBranch, Inbox, Layers2, Link2, ListFilter, Pause, Play, Plus, Search, ShieldCheck, Sparkles, StepBack, StepForward, Workflow as FlowIcon, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { profileFor } from '../shared/personas.ts'
+import { SKILL_CATEGORIES, resolveSkillPresentation, type SkillCategoryId } from '../shared/skillIcons.ts'
 import { catalogAnalysis } from '../shared/skillSummary.ts'
+import { SkillIconView } from './SkillIconView.tsx'
 import { Payload } from './NodeEvidence.tsx'
 import { SkillWorkbench } from './SkillWorkbench.tsx'
 import { Character } from './Character.tsx'
@@ -14,9 +16,9 @@ import { WechatPreview } from './WechatPreview.tsx'
 import { wechatLayout, wechatLayouts } from '../shared/wechatEditorial.ts'
 import { WorkflowEmblem } from './WorkflowAppearance.tsx'
 
-export function Sidebar({ flows, workflow, selectedRun, runs, selectRun, onSelect, onAdd, onNew, onLink, onBuild, agents, skills }: {
+export function Sidebar({ flows, workflow, selectedRun, runs, selectRun, onSelect, onAdd, onAddPreset, onNew, onLink, onBuild, agents, skills }: {
   flows: Workflow[]; workflow: Workflow; selectedRun?: RunSummary; runs: RunSummary[]; selectRun: (id: string) => void;
-  onSelect: (id: string) => void; onAdd?: (kind: NodeKind) => void; onNew: () => void; onLink?: () => void; onBuild: () => void;
+  onSelect: (id: string) => void; onAdd?: (kind: NodeKind) => void; onAddPreset?: (preset: 'trend-gate' | 'gap-reader') => void; onNew: () => void; onLink?: () => void; onBuild: () => void;
   agents: SavedAgent[]; skills: Skill[];
 }) {
   const [query, setQuery] = useState('')
@@ -49,8 +51,22 @@ export function Sidebar({ flows, workflow, selectedRun, runs, selectRun, onSelec
           <button key={item.kind} className="catalog-row" draggable onDragStart={event => event.dataTransfer.setData('workbench/node', item.kind)} onClick={() => onAdd(item.kind)}>
             <Glyph kind={item.kind} size="small"/><span><strong>{kinds[item.kind]}</strong><small>{item.detail}</small></span><Plus size={14} className="catalog-plus"/>
           </button>)}
+          {onAddPreset && (!normalized || '趋势闸门 trend gate last30days'.includes(normalized)) && (
+            <button className="catalog-row" onClick={() => onAddPreset('trend-gate')}>
+              <span className="glyph glyph--rule glyph--small"><ShieldCheck size={14}/></span>
+              <span><strong>趋势闸门</strong><small>Last30Days 信号拦截</small></span>
+              <Plus size={14} className="catalog-plus"/>
+            </button>
+          )}
+          {onAddPreset && (!normalized || '缺口深读 gap reader agent-reach'.includes(normalized)) && (
+            <button className="catalog-row" onClick={() => onAddPreset('gap-reader')}>
+              <span className="glyph glyph--output glyph--small"><Search size={14}/></span>
+              <span><strong>缺口深读</strong><small>Agent-Reach 一手语料</small></span>
+              <Plus size={14} className="catalog-plus"/>
+            </button>
+          )}
           {normalized && agents.filter(agent => `${agent.name} ${agent.description}`.toLowerCase().includes(normalized)).map(agent => <div className="catalog-row" key={agent.id} draggable onDragStart={event => { event.dataTransfer.setData('workbench/node', 'agent'); event.dataTransfer.setData('workbench/agent', agent.id) }}><Glyph kind="agent" avatar={agent.config.avatar} size="small"/><span><strong>{agent.name}</strong><small>拖入画布</small></span></div>)}
-          {normalized && skills.filter(skill => `${skill.name} ${skill.description}`.toLowerCase().includes(normalized)).map(skill => <div className="catalog-row" key={skill.id} draggable={skill.kind !== 'guide'} onDragStart={event => event.dataTransfer.setData('workbench/skill', skill.id)}><span className="glyph glyph--rule glyph--small"><BookOpen size={14}/></span><span><strong>{skill.name}</strong><small>拖到 Agent 卡片</small></span></div>)}
+          {normalized && skills.filter(skill => `${skill.name} ${skill.description}`.toLowerCase().includes(normalized)).map(skill => <div className="catalog-row" key={skill.id} draggable={skill.kind !== 'guide'} onDragStart={event => event.dataTransfer.setData('workbench/skill', skill.id)}><SkillIconView skill={skill} size="small"/><span><strong>{skill.name}</strong><small>{resolveSkillPresentation(skill).categoryLabel} · 拖到 Agent</small></span></div>)}
         </div>
       </div>}
       <div className="sidebar-section history-section">
@@ -233,31 +249,61 @@ export function Library({ kind, agents, skills, workflowName, onAgent, onProfile
   connections: Workspace['connections']; onRefreshSkills: () => Promise<void>; onImport: () => void; onNewSkill: () => void; onConnectors: () => void; onProfile: (agent?: SavedAgent) => void
 }) {
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<'all' | 'document' | 'guide'>('all')
+  const [category, setCategory] = useState<'all' | 'document' | 'guide' | SkillCategoryId>('all')
   const matches = (name: string, description: string) => `${name} ${description}`.toLowerCase().includes(query.trim().toLowerCase())
-  const currentAgents = agents.filter(agent => matches(agent.name, agent.description))
-  const currentSkills = skills.filter(skill => matches(skill.name, [skill.description, skill.upstream?.repository, skill.upstream?.path].filter(Boolean).join(' ')) && (category === 'all' || category === (skill.kind ?? 'document')))
+  const currentAgents = agents.filter(agent => matches(`${agent.name} ${agent.config.role} ${agent.config.profile?.name ?? ''}`, `${agent.description} ${agent.config.profile?.specialty ?? ''}`))
+  const currentSkills = skills.filter(skill => {
+    const presentation = resolveSkillPresentation(skill)
+    const textHit = matches(skill.name, [skill.description, presentation.categoryLabel, skill.upstream?.repository, skill.upstream?.path].filter(Boolean).join(' '))
+    if (!textHit) return false
+    if (category === 'all') return true
+    if (category === 'document') return (skill.kind ?? 'document') === 'document'
+    if (category === 'guide') return skill.kind === 'guide'
+    return presentation.category === category
+  }).sort((a, b) => {
+    const rank = (item: Skill) => item.id.startsWith('skill-') ? 0 : item.kind === 'guide' ? 2 : 1
+    return rank(a) - rank(b)
+  })
   return <section className="page-shell">
     <div className="page-heading"><div><h1>{kind === 'agents' ? 'Agent 市场' : 'Skill 市场'}</h1>
-      <p>{kind === 'agents' ? '可复用的角色、模型和资料配置。' : '文档 Skill 教 Agent 怎么做，工具指南记录外部能力的接入方式。'}</p></div>
+      <p>{kind === 'agents' ? '全栈专职运营角色库（热点猎手、多风格主笔、去 AI 视觉导演、排版与主编审校）。' : '按职能分类与专属图标管理 Skill，点开任意 Skill 可直接「显式调用验证」产出效果。'}</p></div>
       <div className="row-actions">{kind === 'agents' ? <button className="button" onClick={onConnectors}><Braces size={16}/>模型接入</button> : <button className="button" onClick={onNewSkill}><Plus size={16}/>创建 Skill</button>}
       <button className="button button--primary" onClick={kind === 'agents' ? () => onProfile() : onImport}>{kind === 'agents' ? <Plus size={16}/> : <ArrowDownToLine size={16}/>} {kind === 'agents' ? '新建 Agent' : '导入 Skill'}</button></div>
     </div>
     {kind === 'skills' && <SkillWorkbench connections={connections} skills={skills} onSaved={onRefreshSkills} onOpen={onSkill}/>}
-    {kind === 'skills' && <h2 className="installed-skills-title">已安装的文档与指南</h2>}
-    <div className="library-toolbar"><label className="search-field"><Search size={16}/><input aria-label="搜索资产" placeholder="搜索资产" value={query} onChange={event => setQuery(event.target.value)}/></label>{kind === 'skills' ? <div className="evidence-switch skill-filter" aria-label="按类别筛选">{(['all', 'document', 'guide'] as const).map(value =>
-      <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value === 'all' ? '全部' : value === 'guide' ? '工具指南' : '文档 Skill'}</button>)}</div> : <span><ListFilter size={15}/> 全部资产</span>}</div>
+    {kind === 'skills' && <h2 className="installed-skills-title">已安装的 Skill 与指南（{currentSkills.length}）</h2>}
+    <div className="library-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}><label className="search-field"><Search size={16}/><input aria-label="搜索资产" placeholder="搜索名称、风格或用途" value={query} onChange={event => setQuery(event.target.value)}/></label>{kind === 'skills' ? <div className="evidence-switch skill-filter" aria-label="按类别筛选" style={{ flexWrap: 'wrap' }}>
+      {([
+        ['all', '全部'],
+        ['research', SKILL_CATEGORIES.research.label],
+        ['writing', SKILL_CATEGORIES.writing.label],
+        ['style', SKILL_CATEGORIES.style.label],
+        ['visual', SKILL_CATEGORIES.visual.label],
+        ['layout', SKILL_CATEGORIES.layout.label],
+        ['operations', SKILL_CATEGORIES.operations.label],
+        ['review', SKILL_CATEGORIES.review.label],
+        ['guide', '工具指南'],
+      ] as const).map(([value, label]) =>
+        <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>)}
+    </div> : <span><ListFilter size={15}/> 共 {currentAgents.length} 位专职 Agent</span>}</div>
     {kind === 'agents' ? currentAgents.length ? <div className="asset-grid">{currentAgents.map(agent => <article key={agent.id} className="market-card" draggable onDragStart={event => { event.dataTransfer.setData('workbench/node', 'agent'); event.dataTransfer.setData('workbench/agent', agent.id) }}>
       <div className="crew-asset-ident"><Character flavor={agent.config.avatar} look={agent.config.look}/><div><h2>{profileFor(agent.config, agent.name).name}</h2><small>{agent.config.role || agent.name}</small></div></div>
-      <p>{profileFor(agent.config, agent.name).specialty}</p>
+      <p>{agent.description || profileFor(agent.config, agent.name).specialty}</p>
       <div className="crew-asset-skills">{agent.config.skills.slice(0, 3).map(skill => <span className="view-tag" key={skill.id}>{skill.name}</span>)}</div>
-      <div className="market-footer crew-asset-footer"><button className="button button--small" onClick={() => onProfile(agent)}>打开角色档案<ChevronRight size={14}/></button><button className="button button--small" disabled={!workflowName} onClick={() => onAgent(agent)}><Plus size={15}/>添加到画布</button></div>
+      <div className="market-footer crew-asset-footer"><button className="button button--small" onClick={() => onProfile(agent)}>配置与调试<ChevronRight size={14}/></button><button className="button button--small" disabled={!workflowName} onClick={() => onAgent(agent)}><Plus size={15}/>添加到画布</button></div>
     </article>)}</div> : <Empty title="没有匹配的 Agent" detail="你可以从画布把调好的 Agent 另存到这里。"/> :
-      currentSkills.length ? <div className="asset-grid">{currentSkills.map(skill => <article className="market-card" key={skill.id} draggable={skill.kind !== 'guide'} onDragStart={event => event.dataTransfer.setData('workbench/skill', skill.id)}>
-        <span className="glyph glyph--rule glyph--large"><BookOpen size={22}/></span><h2>{skill.name}</h2><p>{skill.analysis?.summary ?? catalogAnalysis(skill.name, skill.upstream?.repository, skill.upstream?.path)?.summary ??
-          (/\p{Script=Han}/u.test(skill.description) ? skill.description : '查看功能和原始文档。')}</p>
-        {skill.upstream && <p className="market-source">{skill.upstream.repository.split('/')[1]} · {skill.upstream.path.split('/').at(-2) ?? 'SKILL.md'}</p>}
-        <div className="market-footer"><small>{skill.kind === 'guide' ? '工具指南' : '文档'} · v{skill.version} {skill.license ? `· ${skill.license}` : ''}</small><button className="button button--small" onClick={() => onSkill(skill)}><Code2 size={15}/>查看 Skill</button></div>
-      </article>)}</div> : <Empty title="没有匹配的 Skill" detail="可以导入 SKILL.md 或从公开 GitHub 仓库选择。"/>}
+      currentSkills.length ? <div className="asset-grid">{currentSkills.map(skill => {
+        const presentation = resolveSkillPresentation(skill)
+        return <article className="market-card" key={skill.id} draggable={skill.kind !== 'guide'} onDragStart={event => event.dataTransfer.setData('workbench/skill', skill.id)}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <SkillIconView skill={skill} size="large"/>
+            <span className="view-tag" style={{ color: presentation.accentColor }}>{presentation.categoryLabel}</span>
+          </div>
+          <h2>{skill.name}</h2><p>{skill.analysis?.summary ?? catalogAnalysis(skill.name, skill.upstream?.repository, skill.upstream?.path)?.summary ??
+            (/\p{Script=Han}/u.test(skill.description) ? skill.description : '查看功能和原始文档。')}</p>
+          {skill.upstream && <p className="market-source">{skill.upstream.repository.split('/')[1]} · {skill.upstream.path.split('/').at(-2) ?? 'SKILL.md'}</p>}
+          <div className="market-footer"><small>{skill.kind === 'guide' ? '工具指南' : '可执行 Skill'} · v{skill.version}</small><button className="button button--small" onClick={() => onSkill(skill)}><Code2 size={15}/>{skill.kind === 'guide' ? '查看指南' : '查看与验证'}</button></div>
+        </article>
+      })}</div> : <Empty title="没有匹配的 Skill" detail="可以导入 SKILL.md 或从公开 GitHub 仓库选择。"/>}
   </section>
 }

@@ -147,7 +147,7 @@ function checkPostDays(posts: {day: number; title: string; caption: string; expe
       Array.from(posts[0].title).length > 20 || Array.from(posts[0].caption).length > 1000) {
       throw new AppError('小红书试发需提交第 1 天的一篇笔记，标题最多 20 字、正文最多 1000 字，并附验证假设及复盘指标。', 422)
     }
-    if (/(?:我|我们|笔者|博主)(?:自己)?(?:第一次|试过|亲测|之前|曾经|上周|昨天|实测|翻相册|一张都没发过)|我的(?:读者|粉丝)|我会(?:按|整理|发|更新)/.test(posts[0].caption)) {
+    if (/(?:我|我们|笔者|博主)(?:自己)?(?:第一次|试过|亲测|之前|曾经|上周|昨天|实测)|我的(?:读者|粉丝)|我会(?:按|整理|发|更新)/.test(posts[0].caption)) {
       throw new AppError('请改写无出处的真实经历或承诺。可以保留作者判断，也可以明确标为虚构场景。', 422)
     }
     return
